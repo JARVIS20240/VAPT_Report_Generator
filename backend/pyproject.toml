@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vapt-central"
+version = "0.1.0"
+description = "Internal AI-assisted VAPT (CERT-IN OLPST) report generator backend"
+requires-python = ">=3.12"
+license = { text = "Proprietary" }
+authors = [{ name = "Cybersecurity Umbrella Corp." }]
+
+dependencies = [
+    # Core web stack
+    "Django>=5.1,<6.0",
+    "djangorestframework>=3.15",
+    "djangorestframework-simplejwt>=5.3",
+    "django-cors-headers>=4.4",
+    "django-environ>=0.11",
+
+    # Database
+    "psycopg[binary]>=3.2",
+
+    # Async / background work
+    "celery[redis]>=5.4",
+    "redis>=5.0",
+    "django-celery-beat>=2.7",
+    "django-celery-results>=2.5",
+
+    # Server / dev orchestration
+    "gunicorn>=23.0",
+    "honcho>=2.0",
+
+    # Image handling (Client.logo)
+    "Pillow>=11.0",
+
+    # CVSS v3.1 scoring (FIRST.org-aligned)
+    "cvss>=3.4",
+
+    # Utilities
+    "python-slugify>=8.0",
+    "requests>=2.32",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-django>=4.9",
+    "pytest-cov>=5.0",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "django-stubs>=5.1",
+    "ipython>=8.28",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["vapt_central*", "apps*"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "DJ"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "vapt_central.settings.dev"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+addopts = "-ra --strict-markers"

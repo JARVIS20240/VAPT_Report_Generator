@@ -1,0 +1,22 @@
+"""ReportTemplate stub.
+
+Phase 2 introduces an FK from Report to ReportTemplate. The full model with
+.docx upload, placeholder mapping, etc. arrives in Phase 7; this stub exists
+so the FK resolves and Django's system check passes.
+"""
+from __future__ import annotations
+
+from django.db import models
+
+
+class ReportTemplate(models.Model):
+    name = models.CharField(max_length=200)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("name",)
+
+    def __str__(self) -> str:
+        return self.name

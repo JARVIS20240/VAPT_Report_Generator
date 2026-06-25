@@ -1,0 +1,17 @@
+"""Celery app for vapt_central. Discovers tasks from every installed Django app."""
+from __future__ import annotations
+
+import os
+
+from celery import Celery
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "vapt_central.settings.dev")
+
+app = Celery("vapt_central")
+app.config_from_object("django.conf:settings", namespace="CELERY")
+app.autodiscover_tasks()
+
+
+@app.task(bind=True)
+def debug_task(self) -> None:
+    print(f"Request: {self.request!r}")

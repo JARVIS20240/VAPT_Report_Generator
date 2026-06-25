@@ -1,0 +1,153 @@
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+*.env
+!.env.example
+
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+backend/vapt_central.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Django runtime
+*.sqlite3
+*.sqlite3-journal
+backend/staticfiles/
+backend/media/
+staticfiles/
+media/
+backend/celerybeat-schedule
+backend/celerybeat.pid
+
+# Node / Vite
+node_modules/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+*.local
+
+# Generated reports / sensitive outputs
+*.pdf
+backend/render_output/
+backend/screenshots/
+
+# AI / editor / local config
+.claude/
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+honcho.log
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# # Environment
+# .env
+# .env.*.local
+# .env.local
+
+# # Python
+# backend/.venv/
+# __pycache__/
+# *.py[cod]
+# *$py.class
+# *.so
+# .Python
+# *.egg-info/
+# backend/vapt_central.egg-info/
+# .pytest_cache/
+# .mypy_cache/
+# .ruff_cache/
+
+# # Django
+# *.sqlite3
+# *.sqlite3-journal
+# backend/staticfiles/
+# backend/media/
+# backend/celerybeat-schedule
+# backend/celerybeat.pid
+
+# # Node / Vite
+# node_modules/
+# frontend/dist/
+# frontend/dist-ssr/
+# frontend/.vite/
+# *.local
+
+# # Editors / OS
+# .vscode/
+# .idea/
+# .DS_Store
+# *.swp
+# *.swo
+
+# # Logs
+# *.log
+# logs/
+# honcho.log
+
+# # Build artifacts (rendered reports, generated docx/pdf)
+# backend/render_output/
+# backend/screenshots/
+
+# # pytest / coverage
+# .coverage
+# .coverage.*
+# htmlcov/
+# coverage.xml
+
+
+# # Secrets / environment
+# .env
+# *.env
+# !.env.example
+
+# # Python
+# backend/.venv/
+# __pycache__/
+# *.py[cod]
+# .pytest_cache/
+# .mypy_cache/
+
+# # Django / local runtime
+# *.sqlite3
+# media/
+# staticfiles/
+
+# # Node
+# frontend/node_modules/
+# frontend/dist/
+
+# # OS / editor
+# .DS_Store
+# Thumbs.db
+# .vscode/
+# .idea/
+
+# # Logs
+# *.log

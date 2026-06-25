@@ -1,0 +1,114 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+
+import { FindingForm } from "@/components/FindingForm";
+import { ScreenshotUploader } from "@/components/ScreenshotUploader";
+import { api } from "@/lib/api";
+import type { FindingRecord, FindingWritePayload, ReportRecord } from "@/lib/types";
+
+type ReportContext = { report: ReportRecord };
+
+export default function FindingEditorPage() {
+  const { id, fid } = useParams<{ id: string; fid: string }>();
+  const reportId = id!;
+  const findingId = fid!;
+  const { report } = useOutletContext<ReportContext>();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+
+  const findingKey = ["finding", Number(reportId), Number(findingId)];
+
+  const { data: finding, isLoading } = useQuery({
+    queryKey: findingKey,
+    queryFn: async () => {
+      const { data } = await api.get<FindingRecord>(
+        `/reports/${reportId}/findings/${findingId}`,
+      );
+      return data;
+    },
+  });
+
+  const updateMut = useMutation({
+    mutationFn: async (payload: FindingWritePayload) => {
+      const { data } = await api.patch<FindingRecord>(
+        `/reports/${reportId}/findings/${findingId}`,
+        payload,
+      );
+      return data;
+    },
+    onSuccess: (updated) => {
+      qc.setQueryData(findingKey, updated);
+      qc.invalidateQueries({ queryKey: ["findings", reportId] });
+    },
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: async () => {
+      await api.delete(`/reports/${reportId}/findings/${findingId}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["findings", reportId] });
+      navigate("..", { relative: "path" });
+    },
+  });
+
+  if (isLoading || !finding) {
+    return <p className="text-sm text-slate-500">Loading finding…</p>;
+  }
+
+  const locked = report.is_locked;
+
+  return (
+    <section className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-xs font-mono text-slate-500">Finding #{finding.serial_no}</p>
+          <h2 className="text-lg font-semibold text-slate-900">
+            {finding.name || "Untitled finding"}
+          </h2>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link to=".." relative="path" className="text-sm text-slate-600 hover:underline">
+            Back to list
+          </Link>
+          {!locked && (
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm("Delete this finding? This cannot be undone.")) {
+                  deleteMut.mutate();
+                }
+              }}
+              disabled={deleteMut.isPending}
+              className="rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+            >
+              {deleteMut.isPending ? "Deleting…" : "Delete finding"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {locked && (
+        <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+          Report is final — finding is read-only. Reopen the report to edit.
+        </p>
+      )}
+
+      <FindingForm
+        initial={finding}
+        submitting={updateMut.isPending}
+        error={updateMut.error}
+        disabled={locked}
+        submitLabel="Save changes"
+        onSubmit={(payload) => updateMut.mutateAsync(payload)}
+      />
+
+      <ScreenshotUploader
+        reportId={Number(reportId)}
+        findingId={Number(findingId)}
+        screenshots={finding.screenshots}
+        disabled={locked}
+      />
+    </section>
+  );
+}
