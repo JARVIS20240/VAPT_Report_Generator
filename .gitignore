@@ -39,6 +39,8 @@ frontend/.vite/
 
 # Generated reports / sensitive outputs
 *.pdf
+*.docx
+
 backend/render_output/
 backend/screenshots/
 
