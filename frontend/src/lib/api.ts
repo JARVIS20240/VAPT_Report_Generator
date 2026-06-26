@@ -1,9 +1,5 @@
 /**
  * Axios instance + JWT refresh interceptor.
- *
- * Tokens live in module-scoped variables (memory only). They survive client-side
- * route changes but are cleared on full page reload — by design, so we don't
- * leak tokens to localStorage / XSS or fight with httpOnly-cookie CSRF setup.
  */
 import axios, {
   AxiosError,
@@ -11,13 +7,23 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-let accessToken: string | null = null;
-let refreshToken: string | null = null;
+let accessToken: string | null = localStorage.getItem("access_token");
+let refreshToken: string | null = localStorage.getItem("refresh_token");
 let onUnauthorized: (() => void) | null = null;
 
 export function setTokens(access: string | null, refresh: string | null) {
   accessToken = access;
   refreshToken = refresh;
+  if (access) {
+    localStorage.setItem("access_token", access);
+  } else {
+    localStorage.removeItem("access_token");
+  }
+  if (refresh) {
+    localStorage.setItem("refresh_token", refresh);
+  } else {
+    localStorage.removeItem("refresh_token");
+  }
 }
 
 export function getAccessToken() {

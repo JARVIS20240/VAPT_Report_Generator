@@ -38,12 +38,27 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(() => {
+    try {
+      const saved = localStorage.getItem("auth_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
   const [loading, setLoading] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(true);
+
+  useEffect(() => {
+    // If we wanted to fetch /users/me, we'd do it here. 
+    // For now, synchronous localStorage is our init.
+    setIsInitializing(false);
+  }, []);
 
   const logout = useCallback(() => {
     setTokens(null, null);
     setUser(null);
+    localStorage.removeItem("auth_user");
   }, []);
 
   useEffect(() => {
@@ -61,6 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }>("/auth/login", { email, password });
       setTokens(data.access, data.refresh);
       setUser(data.user);
+      localStorage.setItem("auth_user", JSON.stringify(data.user));
     } finally {
       setLoading(false);
     }
