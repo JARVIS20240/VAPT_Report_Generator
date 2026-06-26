@@ -35,6 +35,7 @@ frontend/dist/
 frontend/dist-ssr/
 frontend/.vite/
 *.local
+*.tsbuildinfo
 
 # Generated reports / sensitive outputs
 *.pdf
@@ -47,6 +48,7 @@ backend/screenshots/
 .idea/
 
 # OS files
+__MACOSX/
 .DS_Store
 Thumbs.db
 *.swp
@@ -62,9 +64,6 @@ honcho.log
 .coverage.*
 htmlcov/
 coverage.xml
-
-# TypeScript build cache
-*.tsbuildinfo
 
 # # Environment
 # .env
