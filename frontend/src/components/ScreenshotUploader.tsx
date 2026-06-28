@@ -1,4 +1,6 @@
 import { useRef, useState, type ChangeEvent } from "react";
+import { Trash2 } from "lucide-react";
+import { DeleteModal } from "@/components/DeleteModal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import {
@@ -17,8 +19,9 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
+import { useNotification } from "@/lib/notifications";
 import { api } from "@/lib/api";
-import type { FindingScreenshotRecord } from "@/lib/types";
+import type { FindingRecord, FindingScreenshotRecord } from "@/lib/types";
 
 interface Props {
   reportId: number;
@@ -34,8 +37,9 @@ export function ScreenshotUploader({
   disabled = false,
 }: Props) {
   const qc = useQueryClient();
+  const { notify } = useNotification();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
   );
@@ -53,10 +57,13 @@ export function ScreenshotUploader({
       );
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: findingKey }),
+    onSuccess: () => {
+      notify({ type: "success", message: "Screenshot uploaded successfully." });
+      qc.invalidateQueries({ queryKey: findingKey });
+    },
     onError: (e) => {
       const body = (e as AxiosError<{ image?: string; detail?: string }>).response?.data;
-      setUploadError(body?.image ?? body?.detail ?? "Upload failed.");
+      notify({ type: "error", message: body?.image ?? body?.detail ?? "Upload failed." });
     },
   });
 
@@ -68,7 +75,13 @@ export function ScreenshotUploader({
       );
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: findingKey }),
+    onSuccess: () => {
+      notify({ type: "success", message: "Changes saved successfully." });
+      qc.invalidateQueries({ queryKey: findingKey });
+    },
+    onError: () => {
+      notify({ type: "error", message: "Failed to save caption." });
+    },
   });
 
   const deleteMut = useMutation({
@@ -77,7 +90,13 @@ export function ScreenshotUploader({
         `/reports/${reportId}/findings/${findingId}/screenshots/${id}`,
       );
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: findingKey }),
+    onSuccess: () => {
+      notify({ type: "success", message: "Screenshot deleted successfully." });
+      qc.invalidateQueries({ queryKey: findingKey });
+    },
+    onError: () => {
+      notify({ type: "error", message: "Failed to delete screenshot." });
+    },
   });
 
   const reorderMut = useMutation({
@@ -88,14 +107,36 @@ export function ScreenshotUploader({
       );
       return data;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: findingKey }),
+    onMutate: async (order) => {
+      await qc.cancelQueries({ queryKey: findingKey });
+      const previous = qc.getQueryData<FindingRecord>(findingKey);
+      if (previous) {
+        const byId = new Map<number, FindingScreenshotRecord>(
+          previous.screenshots.map((s: FindingScreenshotRecord) => [s.id, s])
+        );
+        const reordered = order
+          .map((sid, idx) => {
+            const s = byId.get(sid);
+            return s ? { ...s, order: idx + 1 } : null;
+          })
+          .filter((s): s is FindingScreenshotRecord => s !== null);
+        qc.setQueryData<FindingRecord>(findingKey, {
+          ...previous,
+          screenshots: reordered,
+        });
+      }
+      return { previous };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.previous) qc.setQueryData(findingKey, ctx.previous);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: findingKey }),
   });
 
   function pickFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setUploadError(null);
     uploadMut.mutate(file);
   }
 
@@ -137,10 +178,6 @@ export function ScreenshotUploader({
         </div>
       </div>
 
-      {uploadError && (
-        <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{uploadError}</p>
-      )}
-
       {screenshots.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
           No screenshots yet.
@@ -162,13 +199,24 @@ export function ScreenshotUploader({
                   shot={s}
                   disabled={disabled}
                   onCaptionChange={(caption) => captionMut.mutate({ id: s.id, caption })}
-                  onDelete={() => deleteMut.mutate(s.id)}
+                  onDelete={() => setDeleteTarget(s.id)}
                 />
               ))}
             </ul>
           </SortableContext>
         </DndContext>
       )}
+
+      <DeleteModal
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (deleteTarget) await deleteMut.mutateAsync(deleteTarget);
+        }}
+        title="Delete screenshot"
+        message="Delete this screenshot? This action cannot be undone."
+        successMessage="Screenshot deleted successfully."
+      />
     </section>
   );
 }
@@ -231,11 +279,12 @@ function SortableThumb({
       <div className="mt-2 flex justify-end">
         <button
           type="button"
+          title="Delete screenshot"
           onClick={onDelete}
           disabled={disabled}
-          className="text-xs text-rose-600 hover:text-rose-800 disabled:opacity-50"
+          className="text-slate-400 hover:text-rose-600 disabled:opacity-50"
         >
-          Delete
+          <Trash2 className="h-4 w-4" />
         </button>
       </div>
     </li>

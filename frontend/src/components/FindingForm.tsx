@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AxiosError } from "axios";
 
 import { SeverityBadge } from "@/components/SeverityBadge";
+import { useNotification } from "@/lib/notifications";
 import type {
   FindingRecord,
   FindingWritePayload,
@@ -63,6 +64,7 @@ export function FindingForm({
   const [cvssBase, setCvssBase] = useState(initial?.cvss_base ?? "");
   const [cvssTemporal, setCvssTemporal] = useState(initial?.cvss_temporal ?? "");
   const [cvssEnv, setCvssEnv] = useState(initial?.cvss_environmental ?? "");
+  const { notify } = useNotification();
 
   // Re-sync state when `initial` changes (e.g. switching findings).
   useEffect(() => {
@@ -107,7 +109,12 @@ export function FindingForm({
       cvss_temporal: cvssTemporal ? cvssTemporal : null,
       cvss_environmental: cvssEnv ? cvssEnv : null,
     };
-    await onSubmit(payload);
+    try {
+      await onSubmit(payload);
+      notify({ type: "success", message: "Changes saved successfully." });
+    } catch {
+      // Error handled via props
+    }
   }
 
   const errBody = (error as AxiosError<Record<string, string[] | string>>)?.response?.data;
