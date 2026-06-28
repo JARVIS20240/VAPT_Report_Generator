@@ -1,10 +1,11 @@
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export default function AppShell() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -58,7 +59,10 @@ export default function AppShell() {
                 </span>
                 <button
                   type="button"
-                  onClick={logout}
+                  onClick={() => {
+                    navigate("/login", { replace: true, state: {} });
+                    logout();
+                  }}
                   className="text-slate-600 hover:text-slate-900"
                 >
                   Sign out

@@ -47,12 +47,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   });
   const [loading, setLoading] = useState(false);
-  const [isInitializing, setIsInitializing] = useState(true);
 
   useEffect(() => {
     // If we wanted to fetch /users/me, we'd do it here. 
     // For now, synchronous localStorage is our init.
-    setIsInitializing(false);
   }, []);
 
   const logout = useCallback(() => {

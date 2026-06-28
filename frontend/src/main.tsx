@@ -7,6 +7,8 @@ import { AuthProvider } from "./lib/auth";
 import { router } from "./router";
 import "./styles/globals.css";
 
+import { NotificationProvider } from "./lib/notifications";
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { staleTime: 30_000, retry: 1 },
@@ -17,7 +19,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <RouterProvider router={router} />
+        <NotificationProvider>
+          <RouterProvider router={router} />
+        </NotificationProvider>
       </AuthProvider>
     </QueryClientProvider>
   </React.StrictMode>,
