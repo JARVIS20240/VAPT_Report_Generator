@@ -2,9 +2,11 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { Link } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { DeleteModal } from "@/components/DeleteModal";
 import type { ClientRecord } from "@/lib/types";
 
 async function listClients(): Promise<ClientRecord[]> {
@@ -25,13 +27,22 @@ export default function ClientsListPage() {
   const { user } = useAuth();
   const canCreate = user?.role === "admin" || user?.role === "lead";
   const qc = useQueryClient();
-  const { data: clients = [], isLoading } = useQuery({
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+
+  const { data: clients = [], isPending, isError } = useQuery({
     queryKey: ["clients"],
     queryFn: listClients,
   });
 
   const createMut = useMutation({
     mutationFn: createClient,
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["clients"] }),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: async (id: number) => {
+      await api.delete(`/clients/${id}`);
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["clients"] }),
   });
 
@@ -57,19 +68,27 @@ export default function ClientsListPage() {
               <th className="px-4 py-3 font-medium">Code</th>
               <th className="px-4 py-3 font-medium">Contact</th>
               <th className="px-4 py-3 font-medium">Projects</th>
+              {canCreate && <th className="px-4 py-3 font-medium text-right">Actions</th>}
             </tr>
           </thead>
           <tbody>
-            {isLoading && (
+            {isPending && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-slate-500">
+                <td colSpan={canCreate ? 5 : 4} className="px-4 py-6 text-slate-500">
                   Loading…
                 </td>
               </tr>
             )}
-            {!isLoading && clients.length === 0 && (
+            {isError && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-slate-500">
+                <td colSpan={canCreate ? 5 : 4} className="px-4 py-6 text-rose-600">
+                  Failed to load clients.
+                </td>
+              </tr>
+            )}
+            {!isPending && !isError && clients.length === 0 && (
+              <tr>
+                <td colSpan={canCreate ? 5 : 4} className="px-4 py-6 text-slate-500">
                   No clients yet.
                 </td>
               </tr>
@@ -87,11 +106,35 @@ export default function ClientsListPage() {
                 <td className="px-4 py-3 text-slate-700">{c.code}</td>
                 <td className="px-4 py-3 text-slate-700">{c.contact_email || "—"}</td>
                 <td className="px-4 py-3 text-slate-700">{c.project_count}</td>
+                {canCreate && (
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      title="Delete client"
+                      onClick={() => setDeleteTarget(c.id)}
+                      className="text-slate-400 hover:text-rose-600"
+                    >
+                      <Trash2 className="h-4 w-4 inline-block" />
+                    </button>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </section>
+
+      <DeleteModal
+        isOpen={deleteTarget !== null}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (deleteTarget) await deleteMut.mutateAsync(deleteTarget);
+        }}
+        title="Delete client"
+        message="Delete this client and all related projects/reports? This action cannot be undone."
+        requireTyping="DELETE"
+        successMessage="Client deleted successfully."
+      />
     </main>
   );
 }
