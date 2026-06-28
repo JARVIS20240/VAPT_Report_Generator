@@ -53,24 +53,38 @@ class ReportViewSet(viewsets.ModelViewSet):
 
     def update(self, request, *args, **kwargs):
         instance: Report = self.get_object()
+        new_status = request.data.get("status")
+        user_is_staff = _is_admin_or_lead(request.user)
+
+        # If the report is currently final (locked)
         if instance.is_locked:
-            # Allow status transitions that *unlock* (e.g. admin reopening).
-            new_status = request.data.get("status")
+            # The only permitted action is status transition to non-final (unlock)
             unlock = new_status and new_status != ReportStatus.FINAL
             if not unlock:
                 return Response(
                     {"detail": "Report is final and locked. Transition to a non-final status to edit."},
                     status=status.HTTP_409_CONFLICT,
                 )
-            # Only admin can unlock.
-            if not _is_admin_or_lead(request.user):
+            # Reopening is allowed but only for admin/lead
+            if not user_is_staff:
                 return Response(
                     {"detail": "Only admin/lead can reopen a final report."},
                     status=status.HTTP_403_FORBIDDEN,
                 )
+        else:
+            # If the report is not locked, but user is trying to mark it final
+            if new_status == ReportStatus.FINAL and not user_is_staff:
+                return Response(
+                    {"detail": "Only admin/lead can mark a report as final."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
         return super().update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
         if not _is_admin_or_lead(request.user):
             raise PermissionDenied("Only admin/lead can delete reports.")
+        instance = self.get_object()
+        if instance.is_locked and request.user.role != Role.ADMIN and not request.user.is_superuser:
+            raise PermissionDenied("Report is final. Only admin can delete locked reports.")
         return super().destroy(request, *args, **kwargs)
