@@ -1,6 +1,9 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 
+import { DeleteModal } from "@/components/DeleteModal";
 import { FindingForm } from "@/components/FindingForm";
 import { ScreenshotUploader } from "@/components/ScreenshotUploader";
 import { api } from "@/lib/api";
@@ -15,6 +18,7 @@ export default function FindingEditorPage() {
   const { report } = useOutletContext<ReportContext>();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const findingKey = ["finding", Number(reportId), Number(findingId)];
 
@@ -74,15 +78,12 @@ export default function FindingEditorPage() {
           {!locked && (
             <button
               type="button"
-              onClick={() => {
-                if (window.confirm("Delete this finding? This cannot be undone.")) {
-                  deleteMut.mutate();
-                }
-              }}
+              title="Delete finding"
+              onClick={() => setShowDeleteModal(true)}
               disabled={deleteMut.isPending}
-              className="rounded-md border border-rose-300 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+              className="text-slate-400 hover:text-rose-600 disabled:opacity-50"
             >
-              {deleteMut.isPending ? "Deleting…" : "Delete finding"}
+              <Trash2 className="h-5 w-5" />
             </button>
           )}
         </div>
@@ -108,6 +109,18 @@ export default function FindingEditorPage() {
         findingId={Number(findingId)}
         screenshots={finding.screenshots}
         disabled={locked}
+      />
+
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={async () => {
+          await deleteMut.mutateAsync();
+        }}
+        title="Delete finding"
+        message="Delete this finding and its screenshots? This action cannot be undone."
+        requireTyping="DELETE"
+        successMessage="Finding deleted successfully."
       />
     </section>
   );

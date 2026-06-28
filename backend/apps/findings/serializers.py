@@ -62,56 +62,51 @@ class FindingSerializer(serializers.ModelSerializer):
     def get_severity_derived(self, obj: Finding) -> str:
         return derive_severity(obj.cvss_base)
 
+    def validate_cvss_base(self, value):
+        if value is not None and (value < Decimal("0.0") or value > Decimal("10.0")):
+            raise serializers.ValidationError("CVSS base score must be between 0.0 and 10.0.")
+        return value
+
+    def validate_cvss_temporal(self, value):
+        if value is not None and (value < Decimal("0.0") or value > Decimal("10.0")):
+            raise serializers.ValidationError("CVSS temporal score must be between 0.0 and 10.0.")
+        return value
+
+    def validate_cvss_environmental(self, value):
+        if value is not None and (value < Decimal("0.0") or value > Decimal("10.0")):
+            raise serializers.ValidationError("CVSS environmental score must be between 0.0 and 10.0.")
+        return value
+
     def validate(self, attrs: dict) -> dict:
-        """If cvss_vector is supplied, scores are recomputed and forgery rejected.
+        """For Phase-3, we allow manual entry of scores alongside optional vectors.
 
         Behavior:
-        - vector present → recompute base/temporal/environmental. Any client-
-          supplied scalar that disagrees (mismatch > 0.0 after 1dp rounding)
-          is rejected with 400. Missing scalars are auto-filled from the
-          computed values.
-        - vector cleared on PATCH → blank the scores to keep state consistent.
-        - vector absent on POST  → manual-entry path; whatever scalars the
-          client sent pass through unchanged.
-        - vector malformed → 400 with the lib's error message.
+        - Users manually enter scores, which are validated between 0.0 and 10.0.
+        - Mismatched or invalid cvss_vector is non-blocking. Defer strict checks to Phase 4.
+        - Auto-fill base/temporal/environmental scores from vector only if they are not provided
+          in the payload and not already present on the instance.
         """
-        # On PATCH, attrs only contains fields the client touched. Fall back
-        # to the existing instance value so callers can clear/keep scores by
-        # only sending the vector.
-        vector_in_payload = "cvss_vector" in attrs
         vector = attrs.get(
             "cvss_vector",
             self.instance.cvss_vector if self.instance else "",
         )
-        if not vector:
-            if vector_in_payload:
-                attrs["cvss_base"] = None
-                attrs["cvss_temporal"] = None
-                attrs["cvss_environmental"] = None
-            return attrs
+        if vector:
+            try:
+                result = cvss_score(vector)
+                attrs["cvss_vector"] = result.get("vector", vector)
 
-        try:
-            result = cvss_score(vector)
-        except CvssVectorError as exc:
-            raise serializers.ValidationError({"cvss_vector": [str(exc)]}) from exc
+                # Auto-fill missing values only if they are not in the payload and not on the instance
+                for field, computed_key in (
+                    ("cvss_base", "base"),
+                    ("cvss_temporal", "temporal"),
+                    ("cvss_environmental", "environmental"),
+                ):
+                    val_in_attrs = attrs.get(field)
+                    val_on_instance = getattr(self.instance, field, None) if self.instance else None
+                    if val_in_attrs is None and val_on_instance is None:
+                        attrs[field] = Decimal(result[computed_key])
+            except Exception:
+                # Stale, mismatched, or malformed vectors do not block saving in Phase 3.
+                pass
 
-        attrs["cvss_vector"] = result["vector"]  # canonical form
-
-        errors: dict[str, list[str]] = {}
-        for field, computed_key in (
-            ("cvss_base", "base"),
-            ("cvss_temporal", "temporal"),
-            ("cvss_environmental", "environmental"),
-        ):
-            computed = Decimal(result[computed_key])
-            if field in attrs and attrs[field] is not None:
-                supplied = Decimal(attrs[field])
-                if supplied != computed:
-                    errors[field] = [
-                        f"does not match vector (got {supplied}, expected {computed})"
-                    ]
-            attrs[field] = computed
-
-        if errors:
-            raise serializers.ValidationError(errors)
         return attrs

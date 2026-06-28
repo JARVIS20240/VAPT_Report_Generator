@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
-import { Link, NavLink, Outlet, useParams } from "react-router-dom";
+import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
+import { Trash2 } from "lucide-react";
 
+import { DeleteModal } from "@/components/DeleteModal";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
@@ -32,6 +35,8 @@ export default function ReportDetailPage() {
   const reportId = id!;
   const { user } = useAuth();
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
 
   const { data: report, isLoading } = useQuery({
     queryKey: ["report", reportId],
@@ -41,6 +46,16 @@ export default function ReportDetailPage() {
   const statusMut = useMutation({
     mutationFn: (status: ReportStatus) => patchReport(reportId, { status }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["report", reportId] }),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: async () => {
+      await api.delete(`/reports/${reportId}`);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["reports"] });
+      navigate(`/projects/${report?.project}`);
+    },
   });
 
   if (isLoading || !report) {
@@ -82,6 +97,17 @@ export default function ReportDetailPage() {
             onChange={(s) => statusMut.mutate(s)}
             pending={statusMut.isPending}
           />
+          {adminLead && (
+            <button
+              type="button"
+              title="Delete report"
+              onClick={() => setShowDeleteModal(true)}
+              className="text-slate-400 hover:text-rose-600 disabled:opacity-50 ml-2"
+              disabled={report.is_locked && user?.role !== "admin"}
+            >
+              <Trash2 className="h-5 w-5" />
+            </button>
+          )}
         </div>
       </header>
 
@@ -109,6 +135,18 @@ export default function ReportDetailPage() {
       </nav>
 
       <Outlet context={{ report }} />
+
+      <DeleteModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={async () => {
+          await deleteMut.mutateAsync();
+        }}
+        title="Delete report"
+        message="Delete this report and its findings/screenshots? This action cannot be undone."
+        requireTyping="DELETE"
+        successMessage="Report deleted successfully."
+      />
     </main>
   );
 }
@@ -143,7 +181,7 @@ function StatusActions({
   const next: { label: string; status: ReportStatus; disabled: boolean }[] = [
     { label: "Mark draft", status: "draft", disabled: current === "draft" || (locked && !adminLead) },
     { label: "Mark preview", status: "preview", disabled: current === "preview" || (locked && !adminLead) },
-    { label: "Mark final", status: "final", disabled: current === "final" || locked },
+    { label: "Mark final", status: "final", disabled: current === "final" || locked || !adminLead },
   ];
   return (
     <div className="flex gap-1">
