@@ -9,6 +9,12 @@ import type {
   Severity,
 } from "@/lib/types";
 
+import {
+  fetchCveEnrichment,
+  fetchEpssEnrichment,
+  applyNonDestructiveMerge,
+} from "./FindingForm/enrichment";
+
 type SubmitFn = (payload: FindingWritePayload) => Promise<unknown>;
 
 interface FindingFormProps {
@@ -64,6 +70,13 @@ export function FindingForm({
   const [cvssBase, setCvssBase] = useState(initial?.cvss_base ?? "");
   const [cvssTemporal, setCvssTemporal] = useState(initial?.cvss_temporal ?? "");
   const [cvssEnv, setCvssEnv] = useState(initial?.cvss_environmental ?? "");
+  const [epssScore, setEpssScore] = useState(initial?.epss_score ?? "");
+  const [epssPercentile, setEpssPercentile] = useState(initial?.epss_percentile ?? "");
+
+  const [enriching, setEnriching] = useState(false);
+  const [enrichError, setEnrichError] = useState<string | null>(null);
+  const [enrichWarning, setEnrichWarning] = useState<string | null>(null);
+
   const { notify } = useNotification();
 
   // Re-sync state when `initial` changes (e.g. switching findings).
@@ -83,10 +96,90 @@ export function FindingForm({
     setCvssBase(initial.cvss_base ?? "");
     setCvssTemporal(initial.cvss_temporal ?? "");
     setCvssEnv(initial.cvss_environmental ?? "");
+    setEpssScore(initial.epss_score ?? "");
+    setEpssPercentile(initial.epss_percentile ?? "");
+    setEnrichError(null);
+    setEnrichWarning(null);
   }, [initial]);
 
   const derived: Severity = useMemo(() => deriveSeverity(cvssBase || null), [cvssBase]);
   const effective: Severity = severityOverride || derived;
+
+  async function handleCveBlur() {
+    const normalizedCve = cveId.trim().toUpperCase();
+    if (!normalizedCve) {
+      setEnrichError(null);
+      setEnrichWarning(null);
+      return;
+    }
+
+    setEnriching(true);
+    setEnrichError(null);
+    setEnrichWarning(null);
+
+    try {
+      const [cveData, epssData] = await Promise.all([
+        fetchCveEnrichment(normalizedCve),
+        fetchEpssEnrichment(normalizedCve).catch(() => null),
+      ]);
+
+      const currentForm = {
+        description,
+        cvssVector,
+        cvssBase: String(cvssBase),
+        cwes,
+      };
+
+      const mergeResult = applyNonDestructiveMerge(currentForm, cveData);
+
+      if (mergeResult.updatedFields.description) {
+        setDescription(mergeResult.updatedFields.description);
+      }
+      if (mergeResult.updatedFields.cvssVector) {
+        setCvssVector(mergeResult.updatedFields.cvssVector);
+      }
+      if (mergeResult.updatedFields.cvssBase) {
+        setCvssBase(mergeResult.updatedFields.cvssBase);
+      }
+      if (mergeResult.updatedFields.cwes) {
+        setCwes(mergeResult.updatedFields.cwes);
+      }
+
+      if (epssData) {
+        setEpssScore(String(epssData.score));
+        setEpssPercentile(String(epssData.percentile));
+      }
+
+      const isCveStale = cveData.stale;
+      const isEpssStale = epssData ? epssData.stale : false;
+
+      if (isCveStale || isEpssStale) {
+        setEnrichWarning("Rate limit hit, returning stale cached enrichment data.");
+      }
+
+      if (mergeResult.conflicts.length > 0) {
+        const conflictFields = mergeResult.conflicts.map((c) => c.field).join(", ");
+        notify({
+          type: "success",
+          message: `Enriched data available but skipped to preserve your edits on: ${conflictFields}.`,
+        });
+      }
+    } catch (err: any) {
+      console.error("Enrichment failed", err);
+      const status = err?.response?.status;
+      if (status === 400) {
+        setEnrichError("Invalid CVE format.");
+      } else if (status === 404) {
+        setEnrichError("CVE ID not found.");
+      } else if (status === 503) {
+        setEnrichError("Enrichment service unavailable.");
+      } else {
+        setEnrichError("Failed to fetch enrichment data.");
+      }
+    } finally {
+      setEnriching(false);
+    }
+  }
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -253,9 +346,13 @@ export function FindingForm({
               <input
                 value={cveId}
                 onChange={(e) => setCveId(e.target.value)}
+                onBlur={handleCveBlur}
                 placeholder="CVE-2024-1234"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
               />
+              {enriching && <p className="text-xs text-slate-500 mt-1">Enriching...</p>}
+              {enrichError && <p className="text-xs text-rose-600 mt-1">{enrichError}</p>}
+              {enrichWarning && <p className="text-xs text-amber-600 mt-1">{enrichWarning}</p>}
             </Field>
             <Field label="CWE IDs (comma separated)" className="col-span-8">
               <input
@@ -263,6 +360,25 @@ export function FindingForm({
                 onChange={(e) => setCwes(e.target.value)}
                 placeholder="CWE-79, CWE-352"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
+              />
+            </Field>
+
+            <Field label="EPSS Score" className="col-span-6">
+              <input
+                readOnly
+                disabled
+                value={epssScore ? String(epssScore) : ""}
+                placeholder="Not fetched"
+                className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 font-mono text-sm text-slate-500 cursor-not-allowed"
+              />
+            </Field>
+            <Field label="EPSS Percentile" className="col-span-6">
+              <input
+                readOnly
+                disabled
+                value={epssPercentile ? String(epssPercentile) : ""}
+                placeholder="Not fetched"
+                className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 font-mono text-sm text-slate-500 cursor-not-allowed"
               />
             </Field>
           </div>
