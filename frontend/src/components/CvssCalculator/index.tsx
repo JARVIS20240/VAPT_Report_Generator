@@ -96,23 +96,23 @@ export function CvssCalculator({ initialVector = '', onChange }: CvssCalculatorP
 
   // Severity color mappings matching the standard CVSS colors
   const severityColors: Record<string, string> = {
-    critical: 'bg-red-900 text-red-200 border border-red-700',
-    high: 'bg-orange-900 text-orange-200 border border-orange-700',
-    medium: 'bg-yellow-900 text-yellow-200 border border-yellow-700',
-    low: 'bg-green-900 text-green-200 border border-green-700',
-    info: 'bg-gray-700 text-gray-300 border border-gray-600',
+    critical: 'bg-rose-100 text-rose-800 ring-1 ring-rose-200',
+    high: 'bg-orange-100 text-orange-800 ring-1 ring-orange-200',
+    medium: 'bg-amber-100 text-amber-800 ring-1 ring-amber-200',
+    low: 'bg-sky-100 text-sky-800 ring-1 ring-sky-200',
+    info: 'bg-slate-100 text-slate-700 ring-1 ring-slate-200',
   };
 
   const badgeClass = severityColors[scores.baseSeverity] || severityColors.info;
 
   return (
-    <div className="bg-gray-900 text-gray-100 p-6 rounded-lg shadow-lg border border-gray-800 font-sans">
+    <div className="bg-white text-slate-900 p-5 rounded-xl border border-slate-200 shadow-sm font-sans">
       <div className="flex flex-col lg:flex-row gap-6">
         
         {/* Left Column: Form Sections */}
         <div className="flex-1">
           <div className="mb-4 space-y-2">
-            <label className="text-sm font-medium text-gray-300">Paste Vector</label>
+            <label className="text-sm font-medium text-slate-700">Paste Vector</label>
             <div className="flex space-x-2 items-center">
               <input 
                 type="text" 
@@ -120,17 +120,17 @@ export function CvssCalculator({ initialVector = '', onChange }: CvssCalculatorP
                 value={pasteInput}
                 onChange={e => setPasteInput(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handlePaste()}
-                className="flex-1 bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm focus:outline-none focus:border-blue-500 font-mono"
+                className="flex-1 bg-slate-50 border border-slate-300 text-slate-900 rounded px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-slate-400 focus:border-slate-400 font-mono"
               />
               <button 
                 type="button" 
                 onClick={handlePaste}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm transition-colors"
+                className="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
               >
                 Apply
               </button>
             </div>
-            {pasteError && <p className="text-red-400 text-xs">{pasteError}</p>}
+            {pasteError && <p className="text-rose-600 text-xs">{pasteError}</p>}
           </div>
 
           <div className="space-y-4">
@@ -154,40 +154,40 @@ export function CvssCalculator({ initialVector = '', onChange }: CvssCalculatorP
 
         {/* Right Column: Live Output & Scores */}
         <div className="w-full lg:w-80 flex flex-col space-y-4">
-          <div className="bg-gray-800 p-5 rounded-md border border-gray-700 h-full flex flex-col">
-            <h2 className="text-xl font-bold border-b border-gray-700 pb-3 mb-4">CVSS Score</h2>
+          <div className="bg-slate-50 p-5 rounded-xl border border-slate-200 h-full flex flex-col">
+            <h2 className="text-lg font-semibold border-b border-slate-200 pb-3 mb-4 text-slate-900">CVSS Score</h2>
             
             <div className="flex items-center justify-between mb-6">
-              <span className="text-sm text-gray-400">Severity (Base)</span>
-              <span className={`px-2.5 py-1 rounded text-xs font-bold uppercase tracking-wider ${badgeClass}`}>
+              <span className="text-sm text-slate-500 font-medium">Severity (Base)</span>
+              <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider ${badgeClass}`}>
                 {scores.baseSeverity}
               </span>
             </div>
 
             <div className="space-y-3 flex-1">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-gray-300">Base Score</span>
-                <span className="text-2xl font-bold">{scores.base.toFixed(1)}</span>
+                <span className="text-sm font-medium text-slate-700">Base Score</span>
+                <span className="text-2xl font-bold text-slate-900">{scores.base.toFixed(1)}</span>
               </div>
               
               {temporalEnabled && (
-                <div className="flex justify-between items-center pt-2 border-t border-gray-700">
-                  <span className="text-sm font-medium text-gray-400">Temporal Score</span>
-                  <span className="text-xl font-bold text-gray-300">{scores.temporal.toFixed(1)}</span>
+                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                  <span className="text-sm font-medium text-slate-500">Temporal Score</span>
+                  <span className="text-xl font-bold text-slate-855">{scores.temporal.toFixed(1)}</span>
                 </div>
               )}
               
               {environmentalEnabled && (
-                <div className="flex justify-between items-center pt-2 border-t border-gray-700">
-                  <span className="text-sm font-medium text-gray-400">Environmental Score</span>
-                  <span className="text-xl font-bold text-gray-300">{scores.environmental.toFixed(1)}</span>
+                <div className="flex justify-between items-center pt-2 border-t border-slate-200">
+                  <span className="text-sm font-medium text-slate-500">Environmental Score</span>
+                  <span className="text-xl font-bold text-slate-855">{scores.environmental.toFixed(1)}</span>
                 </div>
               )}
             </div>
 
-            <div className="mt-6 pt-4 border-t border-gray-700">
-              <label className="block text-xs text-gray-400 mb-2">Live Vector String</label>
-              <div className="bg-gray-900 border border-gray-700 p-3 rounded text-sm font-mono break-all text-blue-300 min-h-[48px]">
+            <div className="mt-6 pt-4 border-t border-slate-200">
+              <label className="block text-xs font-semibold text-slate-500 mb-2">Live Vector String</label>
+              <div className="bg-slate-100 border border-slate-200 p-3 rounded-lg text-xs font-mono break-all text-slate-700 min-h-[48px]">
                 {liveVector || 'Incomplete vector'}
               </div>
             </div>

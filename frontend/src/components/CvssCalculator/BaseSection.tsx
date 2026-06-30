@@ -8,13 +8,13 @@ interface BaseSectionProps {
 
 export function BaseSection({ metrics, onChange }: BaseSectionProps) {
   return (
-    <div className="p-4 border border-gray-700 rounded-md bg-gray-900 shadow-sm">
-      <h3 className="text-lg font-semibold text-gray-100 mb-4 border-b border-gray-700 pb-2">Base Metrics</h3>
+    <div className="p-4 border border-slate-200 rounded-lg bg-slate-50/50">
+      <h3 className="text-sm font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">Base Metrics</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-6 gap-y-5">
         {BASE_METRICS.map(def => (
           <div key={def.key} className="flex flex-col">
-            <span className="text-sm font-medium text-gray-300 mb-1.5">
-              {def.label} <span className="text-gray-500">({def.key})</span>
+            <span className="text-xs font-semibold text-slate-700 mb-1.5">
+              {def.label} <span className="text-slate-400 font-normal">({def.key})</span>
             </span>
             <div className="flex flex-wrap gap-2">
               {def.options.map(opt => {
@@ -24,10 +24,10 @@ export function BaseSection({ metrics, onChange }: BaseSectionProps) {
                     key={opt.value}
                     type="button"
                     onClick={() => onChange(def.key, opt.value)}
-                    className={`px-3 py-1.5 text-xs font-medium rounded border transition-colors ${
+                    className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                       isSelected 
-                        ? 'bg-blue-600 border-blue-500 text-white shadow' 
-                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700 hover:border-gray-500 hover:text-gray-200'
+                        ? 'bg-slate-900 border-slate-900 text-white shadow-sm' 
+                        : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
                     }`}
                   >
                     {opt.label}

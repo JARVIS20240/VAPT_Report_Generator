@@ -15,6 +15,8 @@ import {
   fetchEpssEnrichment,
   applyNonDestructiveMerge,
 } from "./FindingForm/enrichment";
+type ApiErrorBody = Record<string, string[] | string> | string;
+
 
 type SubmitFn = (payload: FindingWritePayload) => Promise<unknown>;
 
@@ -212,10 +214,12 @@ export function FindingForm({
     }
   }
 
-  const errBody = (error as AxiosError<Record<string, string[] | string>>)?.response?.data;
+  const errBody = (error as AxiosError<ApiErrorBody>)?.response?.data;
   const errMsg = errBody
     ? typeof errBody === "string"
-      ? errBody
+      ? errBody.length > 200 || errBody.includes("<html") || errBody.includes("<!DOCTYPE")
+        ? "Server error. Please try again."
+        : errBody
       : Object.entries(errBody)
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
         .join(" • ")

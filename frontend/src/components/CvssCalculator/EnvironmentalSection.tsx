@@ -10,28 +10,28 @@ interface EnvironmentalSectionProps {
 
 export function EnvironmentalSection({ metrics, onChange, enabled, onEnableChange }: EnvironmentalSectionProps) {
   return (
-    <div className={`p-4 border rounded-md transition-colors ${enabled ? 'border-gray-700 bg-gray-900 shadow-sm' : 'border-gray-800 bg-gray-900/50'} mt-4`}>
+    <div className={`p-4 border rounded-lg transition-colors ${enabled ? 'border-slate-200 bg-slate-50/50 shadow-sm' : 'border-slate-100 bg-slate-50/20'} mt-4`}>
       <div className="flex items-center justify-between">
-        <h3 className={`text-lg font-semibold ${enabled ? 'text-gray-100' : 'text-gray-500'}`}>Environmental Metrics</h3>
+        <h3 className={`text-sm font-semibold ${enabled ? 'text-slate-800' : 'text-slate-400'}`}>Environmental Metrics</h3>
         <label className="flex items-center space-x-2 cursor-pointer group">
           <input 
             type="checkbox" 
             checked={enabled} 
             onChange={(e) => onEnableChange(e.target.checked)} 
-            className="form-checkbox rounded bg-gray-800 border-gray-600 text-blue-600 focus:ring-blue-500 focus:ring-offset-gray-900"
+            className="form-checkbox rounded bg-white border-slate-300 text-slate-900 focus:ring-slate-400 focus:ring-offset-white"
           />
-          <span className={`text-sm font-medium ${enabled ? 'text-blue-400' : 'text-gray-500 group-hover:text-gray-400'}`}>
+          <span className={`text-xs font-semibold ${enabled ? 'text-slate-900' : 'text-slate-400 group-hover:text-slate-600'}`}>
             Enable Environmental
           </span>
         </label>
       </div>
       
       {enabled && (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-6 gap-y-5 mt-4 pt-4 border-t border-gray-800">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-6 gap-y-5 mt-4 pt-4 border-t border-slate-200">
           {ENVIRONMENTAL_METRICS.map(def => (
             <div key={def.key} className="flex flex-col">
-              <span className="text-sm font-medium text-gray-300 mb-1.5">
-                {def.label} <span className="text-gray-500">({def.key})</span>
+              <span className="text-xs font-semibold text-slate-700 mb-1.5">
+                {def.label} <span className="text-slate-400 font-normal">({def.key})</span>
               </span>
               <div className="flex flex-wrap gap-2">
                 {def.options.map(opt => {
@@ -42,10 +42,10 @@ export function EnvironmentalSection({ metrics, onChange, enabled, onEnableChang
                       key={opt.value}
                       type="button"
                       onClick={() => onChange(def.key, opt.value)}
-                      className={`px-3 py-1.5 text-xs font-medium rounded border transition-colors ${
+                      className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors ${
                         isSelected 
-                          ? 'bg-blue-600 border-blue-500 text-white shadow' 
-                          : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700 hover:border-gray-500 hover:text-gray-200'
+                          ? 'bg-slate-900 border-slate-900 text-white shadow-sm' 
+                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900'
                       }`}
                     >
                       {opt.label}

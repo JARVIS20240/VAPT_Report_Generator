@@ -78,35 +78,28 @@ class FindingSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs: dict) -> dict:
-        """For Phase-3, we allow manual entry of scores alongside optional vectors.
+        """For Phase-4, we enforce strict server-side CVSS validation.
 
         Behavior:
-        - Users manually enter scores, which are validated between 0.0 and 10.0.
-        - Mismatched or invalid cvss_vector is non-blocking. Defer strict checks to Phase 4.
-        - Auto-fill base/temporal/environmental scores from vector only if they are not provided
-          in the payload and not already present on the instance.
+        - If a CVSS vector is provided or exists on the instance, we validate it.
+        - If invalid, we raise a ValidationError (which results in a 400 Bad Request).
+        - If valid, we unconditionally overwrite cvss_base, cvss_temporal, and cvss_environmental
+          with the server-computed values to prevent forged score entry.
         """
         vector = attrs.get(
             "cvss_vector",
             self.instance.cvss_vector if self.instance else "",
         )
-        if vector:
+        if vector and vector.strip():
             try:
                 result = cvss_score(vector)
                 attrs["cvss_vector"] = result.get("vector", vector)
-
-                # Auto-fill missing values only if they are not in the payload and not on the instance
-                for field, computed_key in (
-                    ("cvss_base", "base"),
-                    ("cvss_temporal", "temporal"),
-                    ("cvss_environmental", "environmental"),
-                ):
-                    val_in_attrs = attrs.get(field)
-                    val_on_instance = getattr(self.instance, field, None) if self.instance else None
-                    if val_in_attrs is None and val_on_instance is None:
-                        attrs[field] = Decimal(result[computed_key])
-            except Exception:
-                # Stale, mismatched, or malformed vectors do not block saving in Phase 3.
-                pass
+                attrs["cvss_base"] = Decimal(str(result["base"]))
+                attrs["cvss_temporal"] = Decimal(str(result["temporal"]))
+                attrs["cvss_environmental"] = Decimal(str(result["environmental"]))
+            except CvssVectorError as exc:
+                raise serializers.ValidationError({"cvss_vector": str(exc)})
+            except Exception as exc:
+                raise serializers.ValidationError({"cvss_vector": f"Invalid CVSS vector: {exc}"})
 
         return attrs

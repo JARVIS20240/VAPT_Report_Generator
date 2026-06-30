@@ -26,7 +26,7 @@ export default function FindingEditorPage() {
     queryKey: findingKey,
     queryFn: async () => {
       const { data } = await api.get<FindingRecord>(
-        `/reports/${reportId}/findings/${findingId}`,
+        `/reports/${reportId}/findings/${findingId}/`,
       );
       return data;
     },
@@ -35,7 +35,7 @@ export default function FindingEditorPage() {
   const updateMut = useMutation({
     mutationFn: async (payload: FindingWritePayload) => {
       const { data } = await api.patch<FindingRecord>(
-        `/reports/${reportId}/findings/${findingId}`,
+        `/reports/${reportId}/findings/${findingId}/`,
         payload,
       );
       return data;
@@ -48,7 +48,7 @@ export default function FindingEditorPage() {
 
   const deleteMut = useMutation({
     mutationFn: async () => {
-      await api.delete(`/reports/${reportId}/findings/${findingId}`);
+      await api.delete(`/reports/${reportId}/findings/${findingId}/`);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["findings", reportId] });
