@@ -23,10 +23,8 @@ class CvssScoreView(APIView):
     def post(self, request: Request) -> Response:
         in_ser = ScoreInputSerializer(data=request.data)
         in_ser.is_valid(raise_exception=True)
-        try:
-            result = score(in_ser.validated_data["vector"])
-        except CvssVectorError as exc:
-            return Response({"vector": [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
+        # The serializer's validate_vector returns the computed score dict directly
+        result = in_ser.validated_data["vector"]
         return Response(ScoreOutputSerializer(result).data)
 
 

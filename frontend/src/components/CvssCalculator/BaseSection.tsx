@@ -1,0 +1,43 @@
+
+import { MetricMap, BASE_METRICS } from '../../lib/cvssV31';
+
+interface BaseSectionProps {
+  metrics: MetricMap;
+  onChange: (key: string, value: string) => void;
+}
+
+export function BaseSection({ metrics, onChange }: BaseSectionProps) {
+  return (
+    <div className="p-4 border border-gray-700 rounded-md bg-gray-900 shadow-sm">
+      <h3 className="text-lg font-semibold text-gray-100 mb-4 border-b border-gray-700 pb-2">Base Metrics</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-x-6 gap-y-5">
+        {BASE_METRICS.map(def => (
+          <div key={def.key} className="flex flex-col">
+            <span className="text-sm font-medium text-gray-300 mb-1.5">
+              {def.label} <span className="text-gray-500">({def.key})</span>
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {def.options.map(opt => {
+                const isSelected = metrics[def.key] === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => onChange(def.key, opt.value)}
+                    className={`px-3 py-1.5 text-xs font-medium rounded border transition-colors ${
+                      isSelected 
+                        ? 'bg-blue-600 border-blue-500 text-white shadow' 
+                        : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700 hover:border-gray-500 hover:text-gray-200'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

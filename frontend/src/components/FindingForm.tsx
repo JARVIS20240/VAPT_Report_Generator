@@ -8,6 +8,7 @@ import type {
   FindingWritePayload,
   Severity,
 } from "@/lib/types";
+import { CvssCalculator } from "@/components/CvssCalculator";
 
 type SubmitFn = (payload: FindingWritePayload) => Promise<unknown>;
 
@@ -192,12 +193,13 @@ export function FindingForm({
         </div>
 
         <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <header className="flex items-center justify-between">
+          <header className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-medium text-slate-900">Severity & scoring</h3>
             <SeverityBadge severity={effective} overridden={Boolean(severityOverride)} />
           </header>
-          <div className="mt-3 grid grid-cols-12 gap-3">
-            <Field label="Manual severity override" className="col-span-4">
+          
+          <div className="mb-6 grid grid-cols-12 gap-3">
+            <Field label="Manual severity override" className="col-span-12 md:col-span-4">
               <select
                 value={severityOverride}
                 onChange={(e) => setSeverityOverride(e.target.value as Severity | "")}
@@ -210,39 +212,18 @@ export function FindingForm({
                 ))}
               </select>
             </Field>
-            <Field label="CVSS vector (Phase 4 calculator)" className="col-span-8">
-              <input
-                value={cvssVector}
-                onChange={(e) => setCvssVector(e.target.value)}
-                placeholder="CVSS:3.1/AV:N/AC:L/…"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
-              />
-            </Field>
-            <Field label="CVSS base" className="col-span-4">
-              <input
-                value={cvssBase}
-                onChange={(e) => setCvssBase(e.target.value)}
-                placeholder="0.0–10.0"
-                inputMode="decimal"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              />
-            </Field>
-            <Field label="CVSS temporal" className="col-span-4">
-              <input
-                value={cvssTemporal}
-                onChange={(e) => setCvssTemporal(e.target.value)}
-                inputMode="decimal"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              />
-            </Field>
-            <Field label="CVSS environmental" className="col-span-4">
-              <input
-                value={cvssEnv}
-                onChange={(e) => setCvssEnv(e.target.value)}
-                inputMode="decimal"
-                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-              />
-            </Field>
+          </div>
+
+          <div className="mt-2">
+            <CvssCalculator 
+              initialVector={initial?.cvss_vector ?? ""}
+              onChange={(vector, base, temporal, environmental) => {
+                setCvssVector(vector);
+                setCvssBase(base.toFixed(1));
+                setCvssTemporal(temporal.toFixed(1));
+                setCvssEnv(environmental.toFixed(1));
+              }}
+            />
           </div>
         </section>
 
