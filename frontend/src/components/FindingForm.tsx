@@ -110,6 +110,7 @@ export function FindingForm({
       cvss_temporal: cvssTemporal ? cvssTemporal : null,
       cvss_environmental: cvssEnv ? cvssEnv : null,
     };
+
     try {
       await onSubmit(payload);
       notify({ type: "success", message: "Changes saved successfully." });
@@ -123,8 +124,8 @@ export function FindingForm({
     ? typeof errBody === "string"
       ? errBody
       : Object.entries(errBody)
-          .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
-          .join(" • ")
+        .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
+        .join(" • ")
     : null;
 
   return (
@@ -197,7 +198,7 @@ export function FindingForm({
             <h3 className="text-sm font-medium text-slate-900">Severity & scoring</h3>
             <SeverityBadge severity={effective} overridden={Boolean(severityOverride)} />
           </header>
-          
+
           <div className="mb-6 grid grid-cols-12 gap-3">
             <Field label="Manual severity override" className="col-span-12 md:col-span-4">
               <select
@@ -215,7 +216,7 @@ export function FindingForm({
           </div>
 
           <div className="mt-2">
-            <CvssCalculator 
+            <CvssCalculator
               initialVector={initial?.cvss_vector ?? ""}
               onChange={(vector, base, temporal, environmental) => {
                 setCvssVector(vector);
