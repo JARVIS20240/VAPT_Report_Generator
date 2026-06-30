@@ -40,6 +40,7 @@ dependencies = [
     # Utilities
     "python-slugify>=8.0",
     "requests>=2.32",
+    "httpx>=0.27.0",
 ]
 
 [project.optional-dependencies]
