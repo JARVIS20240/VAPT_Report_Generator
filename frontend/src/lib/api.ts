@@ -49,30 +49,22 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   return config;
 });
 
-// Single in-flight refresh promise so concurrent 401s don't trigger N refreshes.
-let refreshInFlight: Promise<string> | null = null;
+let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (token: string) => void;
+  reject: (err: any) => void;
+}> = [];
 
-async function refreshAccessToken(): Promise<string> {
-  if (!refreshToken) throw new Error("no refresh token");
-  if (refreshInFlight) return refreshInFlight;
-
-  refreshInFlight = axios
-    .post<{ access: string; refresh?: string }>(
-      "/api/auth/refresh",
-      { refresh: refreshToken },
-      { headers: { "Content-Type": "application/json" } },
-    )
-    .then((res) => {
-      accessToken = res.data.access;
-      if (res.data.refresh) refreshToken = res.data.refresh;
-      return res.data.access;
-    })
-    .finally(() => {
-      refreshInFlight = null;
-    });
-
-  return refreshInFlight;
-}
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token as string);
+    }
+  });
+  failedQueue = [];
+};
 
 api.interceptors.response.use(
   (res) => res,
@@ -88,15 +80,46 @@ api.interceptors.response.use(
       refreshToken &&
       !original.url?.includes("/auth/refresh")
     ) {
-      original._retried = true;
-      try {
-        const fresh = await refreshAccessToken();
-        original.headers = { ...(original.headers ?? {}) };
-        (original.headers as Record<string, string>).Authorization = `Bearer ${fresh}`;
-        return api.request(original);
-      } catch {
-        // Refresh failed — fall through to logout.
+      if (isRefreshing) {
+        return new Promise(function (resolve, reject) {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            original._retried = true;
+            original.headers = { ...(original.headers ?? {}) };
+            (original.headers as Record<string, string>).Authorization = `Bearer ${token}`;
+            return api.request(original);
+          })
+          .catch((err) => {
+            return Promise.reject(err);
+          });
       }
+
+      original._retried = true;
+      isRefreshing = true;
+
+      return new Promise(function (resolve, reject) {
+        axios
+          .post<{ access: string; refresh?: string }>(
+            "/api/auth/refresh",
+            { refresh: refreshToken },
+            { headers: { "Content-Type": "application/json" } },
+          )
+          .then(({ data }) => {
+            setTokens(data.access, data.refresh ?? refreshToken);
+            processQueue(null, data.access);
+            original.headers = { ...(original.headers ?? {}) };
+            (original.headers as Record<string, string>).Authorization = `Bearer ${data.access}`;
+            resolve(api.request(original));
+          })
+          .catch((err) => {
+            processQueue(err, null);
+            reject(err);
+          })
+          .finally(() => {
+            isRefreshing = false;
+          });
+      });
     }
 
     if (error.response?.status === 401) {

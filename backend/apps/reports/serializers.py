@@ -5,7 +5,7 @@ from rest_framework import serializers
 
 from apps.clients.models import Project
 
-from .models import Report, ReportStatus
+from .models import Report, ReportStatus, SharedReportContext
 
 
 class ReportSerializer(serializers.ModelSerializer):
@@ -41,4 +41,46 @@ class ReportSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 f"Invalid status; must be one of {ReportStatus.values}."
             )
+        return value
+
+
+class SharedReportContextSerializer(serializers.ModelSerializer):
+    """
+    Validates report context arrays.
+    PATCH requests replace the entire array (frontend must send the complete array).
+    Outputs a flat dictionary shape as required by Phase 7 rendering.
+    """
+    class Meta:
+        model = SharedReportContext
+        fields = (
+            "vulnerable_location",
+            "key_observations",
+            "draft_key_observations",
+            "manpower",
+            "standards",
+            "tools",
+        )
+
+    def validate_manpower(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Must be a list.")
+        for item in value:
+            if not isinstance(item, dict) or "name" not in item or "role" not in item:
+                raise serializers.ValidationError("Each item must have 'name' and 'role'.")
+        return value
+
+    def validate_standards(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Must be a list.")
+        for item in value:
+            if not isinstance(item, dict) or "standard" not in item or "version" not in item or "applicability" not in item:
+                raise serializers.ValidationError("Each item must have 'standard', 'version', and 'applicability'.")
+        return value
+
+    def validate_tools(self, value):
+        if not isinstance(value, list):
+            raise serializers.ValidationError("Must be a list.")
+        for item in value:
+            if not isinstance(item, dict) or "tool" not in item or "version" not in item or "purpose" not in item:
+                raise serializers.ValidationError("Each item must have 'tool', 'version', and 'purpose'.")
         return value

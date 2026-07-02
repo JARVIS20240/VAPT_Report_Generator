@@ -69,3 +69,22 @@ class Report(models.Model):
     @property
     def is_locked(self) -> bool:
         return self.status == ReportStatus.FINAL
+
+
+class SharedReportContext(models.Model):
+    report = models.OneToOneField(Report, on_delete=models.CASCADE, related_name="context")
+
+    vulnerable_location = models.TextField(blank=True, default="")
+    key_observations = models.TextField(blank=True, default="")
+    draft_key_observations = models.TextField(blank=True, null=True)
+
+    manpower = models.JSONField(default=list)
+    standards = models.JSONField(default=list)
+    tools = models.JSONField(default=list)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self) -> str:
+        return f"Context for {self.report}"
+

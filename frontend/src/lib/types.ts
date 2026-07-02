@@ -118,3 +118,12 @@ export interface FindingWritePayload {
   cvss_temporal?: string | null;
   cvss_environmental?: string | null;
 }
+
+export interface SharedReportContextRecord {
+  vulnerable_location: string;
+  key_observations: string;
+  draft_key_observations: string | null;
+  manpower: Array<{ name: string; role: string }>;
+  standards: Array<{ standard: string; version: string; applicability: string }>;
+  tools: Array<{ tool: string; version: string; purpose: string }>;
+}
