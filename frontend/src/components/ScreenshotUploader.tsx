@@ -51,7 +51,7 @@ export function ScreenshotUploader({
       const fd = new FormData();
       fd.append("image", file);
       const { data } = await api.post<FindingScreenshotRecord>(
-        `/reports/${reportId}/findings/${findingId}/screenshots`,
+        `/reports/${reportId}/findings/${findingId}/screenshots/`,
         fd,
         { headers: { "Content-Type": "multipart/form-data" } },
       );
@@ -70,7 +70,7 @@ export function ScreenshotUploader({
   const captionMut = useMutation({
     mutationFn: async ({ id, caption }: { id: number; caption: string }) => {
       const { data } = await api.patch<FindingScreenshotRecord>(
-        `/reports/${reportId}/findings/${findingId}/screenshots/${id}`,
+        `/reports/${reportId}/findings/${findingId}/screenshots/${id}/`,
         { caption },
       );
       return data;
@@ -87,7 +87,7 @@ export function ScreenshotUploader({
   const deleteMut = useMutation({
     mutationFn: async (id: number) => {
       await api.delete(
-        `/reports/${reportId}/findings/${findingId}/screenshots/${id}`,
+        `/reports/${reportId}/findings/${findingId}/screenshots/${id}/`,
       );
     },
     onSuccess: () => {
@@ -102,7 +102,7 @@ export function ScreenshotUploader({
   const reorderMut = useMutation({
     mutationFn: async (order: number[]) => {
       const { data } = await api.post<FindingScreenshotRecord[]>(
-        `/reports/${reportId}/findings/${findingId}/screenshots/reorder`,
+        `/reports/${reportId}/findings/${findingId}/screenshots/reorder/`,
         { order },
       );
       return data;

@@ -212,11 +212,13 @@ export function FindingForm({
     }
   }
 
-  const errBody = (error as AxiosError<Record<string, string[] | string>>)?.response?.data;
+  const errBody = (error as AxiosError<any>)?.response?.data;
   const errMsg = errBody
     ? typeof errBody === "string"
-      ? errBody
-      : Object.entries(errBody)
+      ? errBody.trim().startsWith("<!DOCTYPE") || errBody.trim().startsWith("<html") || errBody.includes("<body")
+        ? "A server error occurred. Please verify your data and try again."
+        : errBody
+      : Object.entries(errBody as Record<string, string[] | string>)
         .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : v}`)
         .join(" • ")
     : null;
@@ -310,7 +312,7 @@ export function FindingForm({
 
           <div className="mt-2">
             <CvssCalculator
-              initialVector={initial?.cvss_vector ?? ""}
+              initialVector={cvssVector}
               onChange={(vector, base, temporal, environmental) => {
                 setCvssVector(vector);
                 setCvssBase(base.toFixed(1));

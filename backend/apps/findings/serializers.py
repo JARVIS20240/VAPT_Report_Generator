@@ -78,13 +78,15 @@ class FindingSerializer(serializers.ModelSerializer):
         return value
 
     def validate(self, attrs: dict) -> dict:
-        """For Phase-3, we allow manual entry of scores alongside optional vectors.
+        """Phase 4 strict CVSS validation.
 
         Behavior:
-        - Users manually enter scores, which are validated between 0.0 and 10.0.
-        - Mismatched or invalid cvss_vector is non-blocking. Defer strict checks to Phase 4.
-        - Auto-fill base/temporal/environmental scores from vector only if they are not provided
-          in the payload and not already present on the instance.
+        - If cvss_vector is provided and malformed, reject with ValidationError.
+        - Recompute base/temporal/environmental from the vector server-side.
+        - If the client also provides score fields, they must match the
+          computed values (tolerance: 0.0).  Reject mismatches.
+        - If score fields are absent, auto-fill them from the vector.
+        - No vector → scores may be set to None (Phase 3 compat: manual clear).
         """
         vector = attrs.get(
             "cvss_vector",
@@ -93,20 +95,30 @@ class FindingSerializer(serializers.ModelSerializer):
         if vector:
             try:
                 result = cvss_score(vector)
-                attrs["cvss_vector"] = result.get("vector", vector)
+            except CvssVectorError as exc:
+                raise serializers.ValidationError(
+                    {"cvss_vector": str(exc)}
+                )
 
-                # Auto-fill missing values only if they are not in the payload and not on the instance
-                for field, computed_key in (
-                    ("cvss_base", "base"),
-                    ("cvss_temporal", "temporal"),
-                    ("cvss_environmental", "environmental"),
-                ):
-                    val_in_attrs = attrs.get(field)
-                    val_on_instance = getattr(self.instance, field, None) if self.instance else None
-                    if val_in_attrs is None and val_on_instance is None:
-                        attrs[field] = Decimal(result[computed_key])
-            except Exception:
-                # Stale, mismatched, or malformed vectors do not block saving in Phase 3.
-                pass
+            # Canonicalize the stored vector string.
+            attrs["cvss_vector"] = result.get("vector", vector)
+
+            # For each score field: reject forged values, auto-fill missing.
+            for field, computed_key in (
+                ("cvss_base", "base"),
+                ("cvss_temporal", "temporal"),
+                ("cvss_environmental", "environmental"),
+            ):
+                computed = Decimal(str(result[computed_key]))
+                submitted = attrs.get(field)
+                if submitted is not None:
+                    if Decimal(str(submitted)) != computed:
+                        raise serializers.ValidationError(
+                            {field: f"Submitted {submitted} does not match "
+                                    f"computed {computed} from vector."}
+                        )
+                else:
+                    attrs[field] = computed
 
         return attrs
+
