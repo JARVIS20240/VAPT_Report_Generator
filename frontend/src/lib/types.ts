@@ -117,6 +117,8 @@ export interface FindingWritePayload {
   cvss_base?: string | null;
   cvss_temporal?: string | null;
   cvss_environmental?: string | null;
+  epss_score?: string | null;
+  epss_percentile?: string | null;
 }
 
 export interface SharedReportContextRecord {

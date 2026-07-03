@@ -24,7 +24,7 @@ import type { FindingRecord, ReportRecord } from "@/lib/types";
 type ReportContext = { report: ReportRecord };
 
 async function fetchFindings(reportId: string) {
-  const { data } = await api.get<FindingRecord[]>(`/reports/${reportId}/findings`);
+  const { data } = await api.get<FindingRecord[]>(`/reports/${reportId}/findings/`);
   return data;
 }
 
@@ -42,7 +42,7 @@ export default function FindingsListPage() {
   const reorderMut = useMutation({
     mutationFn: async (order: number[]) => {
       const { data } = await api.post<FindingRecord[]>(
-        `/reports/${reportId}/findings/reorder`,
+        `/reports/${reportId}/findings/reorder/`,
         { order },
       );
       return data;
