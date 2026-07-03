@@ -60,8 +60,14 @@ export function CvssCalculator({ initialVector = '', onChange }: CvssCalculatorP
     // so we don't re-fire on the same value.
     lastEmittedVector.current = initialVector;
 
-    // Empty vector — do not blow away the default calculator state.
-    if (!initialVector) return;
+    // Empty vector — reset to default safe state
+    if (!initialVector) {
+      setMetrics({ ...DEFAULT_BASE });
+      setTemporalEnabled(false);
+      setEnvironmentalEnabled(false);
+      setPasteError('');
+      return;
+    }
 
     try {
       const parsed = parseVector(initialVector);
@@ -92,10 +98,14 @@ export function CvssCalculator({ initialVector = '', onChange }: CvssCalculatorP
   // re-sync effect knows this vector came from us (not external).
   useEffect(() => {
     if (onChange && liveVector) {
+      const liveMatchesDefault = liveVector === "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N";
+      if (!initialVector && liveMatchesDefault) {
+        return;
+      }
       lastEmittedVector.current = liveVector;
       onChange(liveVector, scores.base, scores.temporal, scores.environmental);
     }
-  }, [liveVector, scores, onChange]);
+  }, [liveVector, scores, onChange, initialVector]);
 
   const handleMetricChange = (key: string, value: string) => {
     setMetrics(prev => {

@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { AxiosError } from "axios";
+import { useBlocker } from "react-router-dom";
 
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { useNotification } from "@/lib/notifications";
@@ -14,6 +15,7 @@ import {
   fetchCveEnrichment,
   fetchEpssEnrichment,
   applyNonDestructiveMerge,
+  type FormFields,
 } from "./FindingForm/enrichment";
 
 type SubmitFn = (payload: FindingWritePayload) => Promise<unknown>;
@@ -78,11 +80,55 @@ export function FindingForm({
   const [enrichError, setEnrichError] = useState<string | null>(null);
   const [enrichWarning, setEnrichWarning] = useState<string | null>(null);
 
+  // Dirty field tracking for overwrite protection
+  const [descriptionDirty, setDescriptionDirty] = useState(false);
+  const [cvssVectorDirty, setCvssVectorDirty] = useState(false);
+  const [cwesDirty, setCwesDirty] = useState(false);
+
+  // Field source tracking
+  const [lastEnrichedCveId, setLastEnrichedCveId] = useState<string | null>(null);
+  const [autoFilledValues, setAutoFilledValues] = useState<Partial<FormFields>>({});
+
+  // Non-blocking notices for empty NVD/EPSS fields
+  const [showNoCweNotice, setShowNoCweNotice] = useState(false);
+  const [showNoCvssNotice, setShowNoCvssNotice] = useState(false);
+  const [showNoEpssNotice, setShowNoEpssNotice] = useState(false);
+
+  // Refs for tracking async state & initial mounting
+  const isInitialSyncRef = useRef(true);
+  const inFlightCveRef = useRef<string | null>(null);
+
+  // Saved values baseline state for unsaved-change tracking
+  const [savedValues, setSavedValues] = useState(() => ({
+    name: initial?.name ?? "",
+    severityOverride: initial?.severity_override ?? "",
+    path: initial?.vuln_path_port_url ?? "",
+    parameter: initial?.vuln_parameter ?? "",
+    description: initial?.description ?? "",
+    recommendations: initial?.recommendations ?? "",
+    referencesText: initial?.references_text ?? "",
+    observations: initial?.additional_observations ?? "",
+    cveId: initial?.cve_id ?? "",
+    cwes: initial?.cwe_ids?.join(", ") ?? "",
+    cvssVector: initial?.cvss_vector ?? "",
+    cvssBase: initial?.cvss_base ?? "",
+    cvssTemporal: initial?.cvss_temporal ?? "",
+    cvssEnv: initial?.cvss_environmental ?? "",
+    epssScore: initial?.epss_score ?? "",
+    epssPercentile: initial?.epss_percentile ?? "",
+  }));
+
   const { notify } = useNotification();
+
+  // Reset the initial sync flag on commit
+  useEffect(() => {
+    isInitialSyncRef.current = false;
+  });
 
   // Re-sync state when `initial` changes (e.g. switching findings).
   useEffect(() => {
     if (!initial) return;
+    isInitialSyncRef.current = true;
     setName(initial.name);
     setSeverityOverride(initial.severity_override);
     setPath(initial.vuln_path_port_url);
@@ -101,7 +147,113 @@ export function FindingForm({
     setEpssPercentile(initial.epss_percentile ?? "");
     setEnrichError(null);
     setEnrichWarning(null);
+
+    // Reset dirty flags
+    setDescriptionDirty(false);
+    setCvssVectorDirty(false);
+    setCwesDirty(false);
+
+    // Reset notices
+    setShowNoCweNotice(false);
+    setShowNoCvssNotice(false);
+    setShowNoEpssNotice(false);
+
+    // Sync auto-fill tracking states to current initial values
+    setLastEnrichedCveId(initial.cve_id || null);
+    setAutoFilledValues({
+      description: initial.description,
+      cvssVector: initial.cvss_vector,
+      cvssBase: initial.cvss_base ?? "",
+      cwes: initial.cwe_ids.join(", "),
+    });
+
+    // Reset saved baseline values
+    setSavedValues({
+      name: initial.name,
+      severityOverride: initial.severity_override,
+      path: initial.vuln_path_port_url,
+      parameter: initial.vuln_parameter,
+      description: initial.description,
+      recommendations: initial.recommendations,
+      referencesText: initial.references_text,
+      observations: initial.additional_observations,
+      cveId: initial.cve_id,
+      cwes: initial.cwe_ids.join(", "),
+      cvssVector: initial.cvss_vector,
+      cvssBase: initial.cvss_base ?? "",
+      cvssTemporal: initial.cvss_temporal ?? "",
+      cvssEnv: initial.cvss_environmental ?? "",
+      epssScore: initial.epss_score ?? "",
+      epssPercentile: initial.epss_percentile ?? "",
+    });
   }, [initial]);
+
+  // Compute form dirty state comparing against last saved baseline
+  const isFormDirty = useMemo(() => {
+    if (name !== savedValues.name) return true;
+    if (severityOverride !== savedValues.severityOverride) return true;
+    if (path !== savedValues.path) return true;
+    if (parameter !== savedValues.parameter) return true;
+    if (description !== savedValues.description) return true;
+    if (recommendations !== savedValues.recommendations) return true;
+    if (referencesText !== savedValues.referencesText) return true;
+    if (observations !== savedValues.observations) return true;
+    if (cveId !== savedValues.cveId) return true;
+    if (cwes !== savedValues.cwes) return true;
+
+    const normVector = (v: string) => {
+      if (!v) return "";
+      const t = v.trim();
+      return t === "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N" ? "" : t;
+    };
+    if (normVector(cvssVector) !== normVector(savedValues.cvssVector)) return true;
+
+    if (cvssBase !== savedValues.cvssBase) return true;
+    if (cvssTemporal !== savedValues.cvssTemporal) return true;
+    if (cvssEnv !== savedValues.cvssEnv) return true;
+    if (epssScore !== savedValues.epssScore) return true;
+    if (epssPercentile !== savedValues.epssPercentile) return true;
+
+    return false;
+  }, [
+    name,
+    severityOverride,
+    path,
+    parameter,
+    description,
+    recommendations,
+    referencesText,
+    observations,
+    cveId,
+    cwes,
+    cvssVector,
+    cvssBase,
+    cvssTemporal,
+    cvssEnv,
+    epssScore,
+    epssPercentile,
+    savedValues,
+  ]);
+
+  // browser refresh / close protection
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isFormDirty && !submitting) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, [isFormDirty, submitting]);
+
+  // React Router internal route change blocker
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      isFormDirty && !submitting && currentLocation.pathname !== nextLocation.pathname
+  );
 
   const derived: Severity = useMemo(() => deriveSeverity(cvssBase || null), [cvssBase]);
   const effective: Severity = severityOverride || derived;
@@ -114,9 +266,18 @@ export function FindingForm({
       return;
     }
 
+    // Avoid duplicate requests if already fetching or if already enriched with this CVE ID
+    if (inFlightCveRef.current === normalizedCve || lastEnrichedCveId === normalizedCve) {
+      return;
+    }
+
+    inFlightCveRef.current = normalizedCve;
     setEnriching(true);
     setEnrichError(null);
     setEnrichWarning(null);
+    setShowNoCweNotice(false);
+    setShowNoCvssNotice(false);
+    setShowNoEpssNotice(false);
 
     try {
       const [cveData, epssData] = await Promise.all([
@@ -131,24 +292,62 @@ export function FindingForm({
         cwes,
       };
 
-      const mergeResult = applyNonDestructiveMerge(currentForm, cveData);
+      const mergeResult = applyNonDestructiveMerge(
+        currentForm,
+        cveData,
+        autoFilledValues,
+        {
+          description: descriptionDirty,
+          cvssVector: cvssVectorDirty,
+          cwes: cwesDirty,
+        }
+      );
 
-      if (mergeResult.updatedFields.description) {
+      const nextAutoFilled = { ...autoFilledValues };
+
+      if (mergeResult.updatedFields.description !== undefined) {
         setDescription(mergeResult.updatedFields.description);
+        nextAutoFilled.description = mergeResult.updatedFields.description;
       }
-      if (mergeResult.updatedFields.cvssVector) {
-        setCvssVector(mergeResult.updatedFields.cvssVector);
+
+      const hasNoCvss = !cveData.cvss_vector && (cveData.cvss_base === undefined || cveData.cvss_base === null);
+      if (hasNoCvss) {
+        if (!cvssVectorDirty) {
+          setCvssVector("");
+          setCvssBase("");
+          setCvssTemporal("");
+          setCvssEnv("");
+          nextAutoFilled.cvssVector = "";
+          nextAutoFilled.cvssBase = "";
+        }
+        setShowNoCvssNotice(true);
+      } else {
+        setShowNoCvssNotice(false);
+        if (mergeResult.updatedFields.cvssVector !== undefined) {
+          setCvssVector(mergeResult.updatedFields.cvssVector);
+          nextAutoFilled.cvssVector = mergeResult.updatedFields.cvssVector;
+        }
+        if (mergeResult.updatedFields.cvssBase !== undefined) {
+          setCvssBase(mergeResult.updatedFields.cvssBase);
+          nextAutoFilled.cvssBase = mergeResult.updatedFields.cvssBase;
+        }
       }
-      if (mergeResult.updatedFields.cvssBase) {
-        setCvssBase(mergeResult.updatedFields.cvssBase);
-      }
-      if (mergeResult.updatedFields.cwes) {
+      if (mergeResult.updatedFields.cwes !== undefined) {
         setCwes(mergeResult.updatedFields.cwes);
+        nextAutoFilled.cwes = mergeResult.updatedFields.cwes;
       }
+
+      setAutoFilledValues(nextAutoFilled);
+      setLastEnrichedCveId(normalizedCve);
 
       if (epssData) {
         setEpssScore(String(epssData.score));
         setEpssPercentile(String(epssData.percentile));
+        setShowNoEpssNotice(false);
+      } else {
+        setEpssScore("");
+        setEpssPercentile("");
+        setShowNoEpssNotice(true);
       }
 
       const isCveStale = cveData.stale;
@@ -156,6 +355,13 @@ export function FindingForm({
 
       if (isCveStale || isEpssStale) {
         setEnrichWarning("Rate limit hit, returning stale cached enrichment data.");
+      }
+
+      // Show CWE notice if enrichment is completed and confirms no useful CWE
+      if (cveData.cwes === undefined || cveData.cwes.length === 0) {
+        setShowNoCweNotice(true);
+      } else {
+        setShowNoCweNotice(false);
       }
 
       if (mergeResult.conflicts.length > 0) {
@@ -179,6 +385,7 @@ export function FindingForm({
       }
     } finally {
       setEnriching(false);
+      inFlightCveRef.current = null;
     }
   }
 
@@ -202,13 +409,40 @@ export function FindingForm({
       cvss_base: cvssBase ? cvssBase : null,
       cvss_temporal: cvssTemporal ? cvssTemporal : null,
       cvss_environmental: cvssEnv ? cvssEnv : null,
+      epss_score: epssScore ? epssScore : null,
+      epss_percentile: epssPercentile ? epssPercentile : null,
     };
 
     try {
       await onSubmit(payload);
       notify({ type: "success", message: "Changes saved successfully." });
+
+      // Update baseline values on successful save to clear form dirty state
+      setSavedValues({
+        name: name.trim(),
+        severityOverride,
+        path,
+        parameter,
+        description,
+        recommendations,
+        referencesText,
+        observations,
+        cveId: cveId.trim(),
+        cwes,
+        cvssVector: cvssVector.trim(),
+        cvssBase,
+        cvssTemporal,
+        cvssEnv,
+        epssScore,
+        epssPercentile,
+      });
+
+      // Clear dirty flags
+      setDescriptionDirty(false);
+      setCvssVectorDirty(false);
+      setCwesDirty(false);
     } catch {
-      // Error handled via props
+      // Keep dirty state on failure
     }
   }
 
@@ -224,7 +458,8 @@ export function FindingForm({
     : null;
 
   return (
-    <form
+    <>
+      <form
       onSubmit={handleSubmit}
       className={disabled ? "pointer-events-none opacity-60" : undefined}
     >
@@ -257,7 +492,10 @@ export function FindingForm({
           <Field label="Description" className="col-span-12">
             <textarea
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e) => {
+                setDescription(e.target.value);
+                setDescriptionDirty(true);
+              }}
               className="min-h-[120px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             />
           </Field>
@@ -314,12 +552,28 @@ export function FindingForm({
             <CvssCalculator
               initialVector={cvssVector}
               onChange={(vector, base, temporal, environmental) => {
+                const isExternal =
+                  isInitialSyncRef.current ||
+                  enriching ||
+                  vector === cvssVector ||
+                  vector === autoFilledValues.cvssVector;
                 setCvssVector(vector);
                 setCvssBase(base.toFixed(1));
                 setCvssTemporal(temporal.toFixed(1));
                 setCvssEnv(environmental.toFixed(1));
+                
+                if (!isExternal) {
+                  setCvssVectorDirty(true);
+                }
               }}
             />
+            {showNoCvssNotice && (
+              <p className="text-xs text-slate-500 mt-2">
+                {cvssVectorDirty
+                  ? "No CVSS v3.1 score available from NVD. Manual CVSS score preserved."
+                  : "No CVSS v3.1 score available for this CVE."}
+              </p>
+            )}
           </div>
         </section>
 
@@ -331,20 +585,32 @@ export function FindingForm({
                 value={cveId}
                 onChange={(e) => setCveId(e.target.value)}
                 onBlur={handleCveBlur}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault(); // Prevent form submission
+                    handleCveBlur();
+                  }
+                }}
                 placeholder="CVE-2024-1234"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
               />
-              {enriching && <p className="text-xs text-slate-500 mt-1">Enriching...</p>}
+              {enriching && <p className="text-xs text-slate-500 mt-1">Fetching enrichment...</p>}
               {enrichError && <p className="text-xs text-rose-600 mt-1">{enrichError}</p>}
               {enrichWarning && <p className="text-xs text-amber-600 mt-1">{enrichWarning}</p>}
             </Field>
             <Field label="CWE IDs (comma separated)" className="col-span-8">
               <input
                 value={cwes}
-                onChange={(e) => setCwes(e.target.value)}
+                onChange={(e) => {
+                  setCwes(e.target.value);
+                  setCwesDirty(true);
+                }}
                 placeholder="CWE-79, CWE-352"
                 className="w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-sm"
               />
+              {showNoCweNotice && !enriching && (
+                <p className="text-xs text-slate-500 mt-1">No CWE information available</p>
+              )}
             </Field>
 
             <Field label="EPSS Score" className="col-span-6">
@@ -365,6 +631,11 @@ export function FindingForm({
                 className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 font-mono text-sm text-slate-500 cursor-not-allowed"
               />
             </Field>
+            {showNoEpssNotice && (
+              <div className="col-span-12">
+                <p className="text-xs text-slate-500">EPSS not available yet.</p>
+              </div>
+            )}
           </div>
         </section>
 
@@ -383,7 +654,35 @@ export function FindingForm({
         </div>
       </fieldset>
     </form>
-  );
+
+    {blocker.state === "blocked" && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+        <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
+          <h3 className="text-lg font-semibold text-slate-900">Unsaved Changes</h3>
+          <p className="mt-2 text-sm text-slate-600">
+            You have unsaved changes. Leave without saving?
+          </p>
+          <div className="mt-6 flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => blocker.reset()}
+              className="rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+            >
+              Stay on page
+            </button>
+            <button
+              type="button"
+              onClick={() => blocker.proceed()}
+              className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              Leave without saving
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+  </>
+);
 }
 
 function Field({

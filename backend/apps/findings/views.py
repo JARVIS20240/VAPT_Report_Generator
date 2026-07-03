@@ -59,14 +59,15 @@ def enrich_finding_from_cve(finding: Finding) -> None:
             finding.cvss_base = Decimal(str(nvd_data["cvss_base"]))
         if not finding.cwe_ids and nvd_data.get("cwes"):
             finding.cwe_ids = nvd_data["cwes"]
-
         try:
             epss_data = get_epss_enrichment(cve_id)
             finding.epss_score = Decimal(str(epss_data["score"]))
             finding.epss_percentile = Decimal(str(epss_data["percentile"]))
             finding.epss_fetched_at = timezone.now()
         except Exception:
-            pass
+            finding.epss_score = None
+            finding.epss_percentile = None
+            finding.epss_fetched_at = None
 
         finding.save(update_fields=[
             "description",

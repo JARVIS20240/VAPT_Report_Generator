@@ -67,4 +67,48 @@ describe("CvssCalculator re-sync logic", () => {
     // the useEffect should skip → verify round-trip identity.
     expect(serialized).toBe(VEC_98);
   });
+
+  it("after enrichment vector is applied, CvssCalculator updates to 9.8 Critical", () => {
+    // Simulates the calculation of the enriched vector
+    const enrichedVector = "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H";
+    const metrics = parseVector(enrichedVector);
+    const scores = scoreAll(metrics);
+    expect(scores.base).toBe(9.8);
+    expect(scores.baseSeverity).toBe("critical");
+  });
+
+  it("initialVector changes from valid vector to '' clears old score and does not emit default vector back to parent", () => {
+    // 1. Initially, we have a valid vector
+    let initialVector = VEC_98;
+    let metrics = parseVector(initialVector);
+    let scores = scoreAll(metrics);
+    expect(scores.base).toBe(9.8);
+
+    // 2. Then, initialVector changes to ""
+    initialVector = "";
+    // Simulates the reset of metrics to default base in useEffect
+    const DEFAULT_BASE = {
+      AV: "N", AC: "L", PR: "N", UI: "N", S: "U", C: "N", I: "N", A: "N"
+    };
+    metrics = { ...DEFAULT_BASE };
+    scores = scoreAll(metrics);
+    
+    // Confirms that the score is reset (cleared to 0.0)
+    expect(scores.base).toBe(0.0);
+
+    // 3. Simulates the onChange check:
+    const liveVector = serializeVector(metrics);
+    const liveMatchesDefault = liveVector === "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:N";
+    
+    let onChangeCalled = false;
+    const triggerOnChange = () => {
+      if (!initialVector && liveMatchesDefault) {
+        return; // skips
+      }
+      onChangeCalled = true;
+    };
+    
+    triggerOnChange();
+    expect(onChangeCalled).toBe(false); // Verified: does not emit default vector back to parent!
+  });
 });

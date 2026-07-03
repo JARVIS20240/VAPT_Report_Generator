@@ -55,12 +55,38 @@ class FindingSerializer(serializers.ModelSerializer):
         )
         read_only_fields = (
             "id", "report", "serial_no", "severity", "severity_derived",
-            "epss_score", "epss_percentile", "epss_fetched_at", "nvd_fetched_at",
+            "epss_fetched_at", "nvd_fetched_at",
             "created_at", "updated_at",
         )
 
+    def to_internal_value(self, data):
+        # Convert empty strings to None for nullable numeric fields
+        data = dict(data)
+        for field in ("cvss_base", "cvss_temporal", "cvss_environmental", "epss_score", "epss_percentile"):
+            if field in data and data[field] == "":
+                data[field] = None
+        return super().to_internal_value(data)
+
     def get_severity_derived(self, obj: Finding) -> str:
         return derive_severity(obj.cvss_base)
+
+    def validate_epss_score(self, value):
+        # Allow null to clear the field.
+        # Ignore non-null client values by preserving the existing DB value (or None if creating).
+        if value is None:
+            return value
+        if self.instance:
+            return self.instance.epss_score
+        return None
+
+    def validate_epss_percentile(self, value):
+        # Allow null to clear the field.
+        # Ignore non-null client values by preserving the existing DB value (or None if creating).
+        if value is None:
+            return value
+        if self.instance:
+            return self.instance.epss_percentile
+        return None
 
     def validate_cvss_base(self, value):
         if value is not None and (value < Decimal("0.0") or value > Decimal("10.0")):

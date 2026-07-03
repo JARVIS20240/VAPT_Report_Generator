@@ -132,3 +132,54 @@ class NvdServiceTestCase(TestCase):
             get_cve_enrichment("INVALID-CVE")
         with self.assertRaises(ValidationError):
             get_cve_enrichment("CVE-2024-238")
+
+    @patch("httpx.Client.get")
+    def test_cve_2017_0144_parsing_and_noinfo_cwe(self, mock_get):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            "vulnerabilities": [
+                {
+                    "cve": {
+                        "id": "CVE-2017-0144",
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "SMBv1 vulnerability (EternalBlue).",
+                            }
+                        ],
+                        "metrics": {
+                            "cvssMetricV31": [
+                                {
+                                    "type": "Primary",
+                                    "cvssData": {
+                                        "vectorString": "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H",
+                                        "baseScore": 8.8,
+                                    },
+                                }
+                            ]
+                        },
+                        "weaknesses": [
+                            {
+                                "description": [
+                                    {"lang": "en", "value": "NVD-CWE-noinfo"}
+                                ]
+                            }
+                        ],
+                        "published": "2017-03-16T14:59:00.000Z",
+                        "lastModified": "2017-03-16T14:59:00.000Z",
+                    }
+                }
+            ]
+        }
+        mock_get.return_value = mock_resp
+
+        res = get_cve_enrichment("CVE-2017-0144")
+
+        self.assertEqual(res["cve_id"], "CVE-2017-0144")
+        self.assertEqual(res["description"], "SMBv1 vulnerability (EternalBlue).")
+        self.assertEqual(res["cvss_base"], 8.8)
+        self.assertEqual(res["cvss_vector"], "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H")
+        self.assertEqual(res["severity"], "High")
+        self.assertEqual(res["cwes"], [])  # NVD-CWE-noinfo is filtered out safely without crashing
+

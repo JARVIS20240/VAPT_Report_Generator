@@ -9,6 +9,7 @@ They instantiate the serializer in isolation (no DB writes) so they work
 even when the test DB cannot be created.
 """
 from decimal import Decimal
+from unittest.mock import patch, MagicMock
 
 import pytest
 from rest_framework.exceptions import ValidationError
@@ -136,3 +137,118 @@ class TestCvssValidationMalformedVector:
         ser = FindingSerializer(data=data)
         ser.is_valid(raise_exception=True)
         assert ser.validated_data.get("cvss_base") is None
+
+
+class TestEpssValidationAndPersistence:
+    """Tests for EPSS clearing, ignoring client writes, and enrichment behavior."""
+
+    def _create_dependencies(self):
+        from django.contrib.auth import get_user_model
+        from django.utils import timezone
+        from apps.clients.models import Client, Project
+        from apps.reports.models import Report
+
+        User = get_user_model()
+        user_obj = User.objects.create_user(
+            username="testlead_" + str(timezone.now().timestamp()).replace(".", "_"),
+            email="testlead@example.com",
+            password="password",
+            role="consultant",
+        )
+        client_obj = Client.objects.create(name="Test", code="TST", contact_email="test@example.com")
+        project_obj = Project.objects.create(client=client_obj, name="Test Project", lead=user_obj)
+        report_obj = Report.objects.create(project=project_obj, title="Test Report", submitter=user_obj)
+        return report_obj
+
+    @pytest.mark.django_db
+    def test_client_null_clears_epss(self):
+        from apps.findings.models import Finding
+        from apps.findings.serializers import FindingSerializer
+
+        report_obj = self._create_dependencies()
+        finding = Finding.objects.create(
+            report=report_obj,
+            name="Test Finding",
+            epss_score=Decimal("1.0000"),
+            epss_percentile=Decimal("1.0000"),
+        )
+
+        data = {
+            "epss_score": None,
+            "epss_percentile": None,
+        }
+        ser = FindingSerializer(instance=finding, data=data, partial=True)
+        ser.is_valid(raise_exception=True)
+        saved_finding = ser.save()
+
+        assert saved_finding.epss_score is None
+        assert saved_finding.epss_percentile is None
+
+    @pytest.mark.django_db
+    def test_client_non_null_ignored(self):
+        from apps.findings.models import Finding
+        from apps.findings.serializers import FindingSerializer
+
+        report_obj = self._create_dependencies()
+        finding = Finding.objects.create(
+            report=report_obj,
+            name="Test Finding",
+            epss_score=Decimal("0.1234"),
+            epss_percentile=Decimal("0.5678"),
+        )
+
+        data = {
+            "epss_score": Decimal("0.9999"),
+            "epss_percentile": Decimal("0.9999"),
+        }
+        ser = FindingSerializer(instance=finding, data=data, partial=True)
+        ser.is_valid(raise_exception=True)
+        saved_finding = ser.save()
+
+        assert saved_finding.epss_score == Decimal("0.1234")
+        assert saved_finding.epss_percentile == Decimal("0.5678")
+
+    @pytest.mark.django_db
+    def test_client_non_null_ignored_on_create(self):
+        from apps.findings.serializers import FindingSerializer
+
+        data = _make_payload(
+            epss_score=Decimal("0.9999"),
+            epss_percentile=Decimal("0.9999"),
+        )
+        ser = FindingSerializer(data=data)
+        ser.is_valid(raise_exception=True)
+        assert ser.validated_data.get("epss_score") is None
+        assert ser.validated_data.get("epss_percentile") is None
+
+    @pytest.mark.django_db
+    @patch("apps.findings.views.get_epss_enrichment")
+    @patch("apps.findings.views.get_cve_enrichment")
+    def test_enrichment_clears_epss_when_unavailable(self, mock_cve, mock_epss):
+        from apps.findings.models import Finding
+        from apps.findings.views import enrich_finding_from_cve
+        from unittest.mock import patch
+
+        report_obj = self._create_dependencies()
+        finding = Finding.objects.create(
+            report=report_obj,
+            name="Test Finding",
+            cve_id="CVE-2026-55952",
+            epss_score=Decimal("1.0000"),
+            epss_percentile=Decimal("1.0000"),
+        )
+
+        mock_cve.return_value = {
+            "cve_id": "CVE-2026-55952",
+            "description": "CVE-2026-55952 desc",
+            "cvss_vector": "",
+            "cvss_base": None,
+            "cwes": ["CWE-1284"],
+        }
+        mock_epss.side_effect = Exception("EPSS not found")
+
+        enrich_finding_from_cve(finding)
+
+        finding.refresh_from_db()
+        assert finding.epss_score is None
+        assert finding.epss_percentile is None
