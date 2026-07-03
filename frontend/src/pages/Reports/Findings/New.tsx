@@ -17,7 +17,7 @@ export default function FindingNewPage() {
   const createMut = useMutation({
     mutationFn: async (payload: FindingWritePayload) => {
       const { data } = await api.post<FindingRecord>(
-        `/reports/${reportId}/findings`,
+        `/reports/${reportId}/findings/`,
         payload,
       );
       return data;

@@ -5,7 +5,14 @@ from rest_framework import serializers
 
 
 class ScoreInputSerializer(serializers.Serializer):
-    vector = serializers.CharField(max_length=200)
+    vector = serializers.RegexField(regex=r"^CVSS:3\.1/.*", max_length=200)
+
+    def validate_vector(self, value: str) -> dict:
+        from .services import score, CvssVectorError
+        try:
+            return score(value)
+        except CvssVectorError as exc:
+            raise serializers.ValidationError(str(exc))
 
 
 class ScoreOutputSerializer(serializers.Serializer):

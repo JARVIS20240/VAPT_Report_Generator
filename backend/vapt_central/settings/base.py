@@ -114,6 +114,11 @@ DATABASES = {
     ),
 }
 
+import sys
+if "test" in sys.argv or any("pytest" in arg for arg in sys.argv):
+    DATABASES["default"]["TEST"] = {"NAME": "test_vapt_central"}
+
+
 # ---------------------------------------------------------------------------
 # Auth
 # ---------------------------------------------------------------------------
@@ -184,3 +189,11 @@ CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_TIME_LIMIT = 30 * 60
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
 CELERY_TIMEZONE = TIME_ZONE
+
+# ---------------------------------------------------------------------------
+# External Enrichment Services (Phase 5)
+# ---------------------------------------------------------------------------
+NVD_API_KEY = env("NVD_API_KEY", default=None)
+NVD_BASE_URL = env("NVD_BASE_URL", default="https://services.nvd.nist.gov/rest/json/cves/2.0")
+EPSS_BASE_URL = env("EPSS_BASE_URL", default="https://api.first.org/data/v1/epss")
+

@@ -7,22 +7,24 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from "axios";
 
-let accessToken: string | null = localStorage.getItem("access_token");
-let refreshToken: string | null = localStorage.getItem("refresh_token");
+let accessToken: string | null = typeof localStorage !== "undefined" ? localStorage.getItem("access_token") : null;
+let refreshToken: string | null = typeof localStorage !== "undefined" ? localStorage.getItem("refresh_token") : null;
 let onUnauthorized: (() => void) | null = null;
 
 export function setTokens(access: string | null, refresh: string | null) {
   accessToken = access;
   refreshToken = refresh;
-  if (access) {
-    localStorage.setItem("access_token", access);
-  } else {
-    localStorage.removeItem("access_token");
-  }
-  if (refresh) {
-    localStorage.setItem("refresh_token", refresh);
-  } else {
-    localStorage.removeItem("refresh_token");
+  if (typeof localStorage !== "undefined") {
+    if (access) {
+      localStorage.setItem("access_token", access);
+    } else {
+      localStorage.removeItem("access_token");
+    }
+    if (refresh) {
+      localStorage.setItem("refresh_token", refresh);
+    } else {
+      localStorage.removeItem("refresh_token");
+    }
   }
 }
 

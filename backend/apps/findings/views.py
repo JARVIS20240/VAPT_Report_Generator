@@ -18,6 +18,11 @@ from .permissions import ReportLocked, get_report_or_404_for_member
 from .serializers import FindingScreenshotSerializer, FindingSerializer
 from .services import validate_and_resize_image
 
+from decimal import Decimal
+from django.utils import timezone
+from apps.enrichment.services_nvd import get_cve_enrichment
+from apps.enrichment.services_epss import get_epss_enrichment
+
 
 def _next_serial(report: Report) -> int:
     return (report.findings.aggregate(m=Max("serial_no"))["m"] or 0) + 1
@@ -39,10 +44,51 @@ def _renumber_screenshots(finding: Finding) -> None:
             FindingScreenshot.objects.filter(pk=s.pk).update(order=i)
 
 
+def enrich_finding_from_cve(finding: Finding) -> None:
+    cve_id = finding.cve_id.strip() if finding.cve_id else ""
+    if not cve_id:
+        return
+    try:
+        nvd_data = get_cve_enrichment(cve_id)
+        finding.nvd_fetched_at = timezone.now()
+        if not finding.description:
+            finding.description = nvd_data.get("description", "")
+        if not finding.cvss_vector:
+            finding.cvss_vector = nvd_data.get("cvss_vector", "")
+        if not finding.cvss_base and nvd_data.get("cvss_base") is not None:
+            finding.cvss_base = Decimal(str(nvd_data["cvss_base"]))
+        if not finding.cwe_ids and nvd_data.get("cwes"):
+            finding.cwe_ids = nvd_data["cwes"]
+        try:
+            epss_data = get_epss_enrichment(cve_id)
+            finding.epss_score = Decimal(str(epss_data["score"]))
+            finding.epss_percentile = Decimal(str(epss_data["percentile"]))
+            finding.epss_fetched_at = timezone.now()
+        except Exception:
+            finding.epss_score = None
+            finding.epss_percentile = None
+            finding.epss_fetched_at = None
+
+        finding.save(update_fields=[
+            "description",
+            "cvss_vector",
+            "cvss_base",
+            "cwe_ids",
+            "epss_score",
+            "epss_percentile",
+            "epss_fetched_at",
+            "nvd_fetched_at",
+            "updated_at",
+        ])
+    except Exception:
+        pass
+
+
 class ReportFindingsView(APIView):
     """GET /api/reports/{rid}/findings   POST /api/reports/{rid}/findings"""
 
-    permission_classes = (IsAuthenticated,)
+    # 1. TURN AUTHENTICATION BACK ON
+    permission_classes = (IsAuthenticated,)  
 
     def get(self, request, report_id: int):
         report = get_report_or_404_for_member(Report, report_id, request.user)
@@ -50,14 +96,22 @@ class ReportFindingsView(APIView):
         return Response(FindingSerializer(qs, many=True, context={"request": request}).data)
 
     def post(self, request, report_id: int):
+        # 2. KEEP THIS HERE: Validate data before hitting the database (Fail Fast)
+        ser = FindingSerializer(data=request.data, context={"request": request})
+        ser.is_valid(raise_exception=True)
+        
+        # 3. Database lookup happens after validation
         report = get_report_or_404_for_member(Report, report_id, request.user)
         if report.is_locked:
             raise ReportLocked()
-        ser = FindingSerializer(data=request.data, context={"request": request})
-        ser.is_valid(raise_exception=True)
+            
         with transaction.atomic():
-            ser.save(report=report, serial_no=_next_serial(report))
-        return Response(ser.data, status=status.HTTP_201_CREATED)
+            finding = ser.save(report=report, serial_no=_next_serial(report))
+        enrich_finding_from_cve(finding)
+        return Response(
+            FindingSerializer(finding, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class FindingDetailView(APIView):
@@ -82,8 +136,9 @@ class FindingDetailView(APIView):
             finding, data=request.data, partial=True, context={"request": request}
         )
         ser.is_valid(raise_exception=True)
-        ser.save()
-        return Response(ser.data)
+        finding = ser.save()
+        enrich_finding_from_cve(finding)
+        return Response(FindingSerializer(finding, context={"request": request}).data)
 
     def delete(self, request, report_id: int, fid: int):
         report, finding = self._get(report_id, fid, request.user)
