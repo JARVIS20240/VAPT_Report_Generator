@@ -38,3 +38,5 @@ django-stubs>=5.1
 ipython>=8.28
 
 httpx==0.28.1
+docxtpl==0.20.2
+Jinja2==3.1.6

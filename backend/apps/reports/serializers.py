@@ -55,7 +55,6 @@ class SharedReportContextSerializer(serializers.ModelSerializer):
         fields = (
             "vulnerable_location",
             "key_observations",
-            "draft_key_observations",
             "manpower",
             "standards",
             "tools",

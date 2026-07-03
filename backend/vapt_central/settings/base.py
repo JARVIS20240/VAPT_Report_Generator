@@ -114,6 +114,11 @@ DATABASES = {
     ),
 }
 
+# --- ADD THIS BLOCK TO PROTECT YOUR REAL DATABASE ---
+DATABASES["default"]["TEST"] = {
+    "NAME": "test_vapt_central",
+}
+
 import sys
 if "test" in sys.argv or any("pytest" in arg for arg in sys.argv):
     DATABASES["default"]["TEST"] = {"NAME": "vapt_central"}

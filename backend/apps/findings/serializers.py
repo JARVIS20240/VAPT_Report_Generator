@@ -13,16 +13,17 @@ from .models import Finding, FindingScreenshot, derive_severity
 
 class FindingScreenshotSerializer(serializers.ModelSerializer):
     image_url = serializers.SerializerMethodField()
+    file_path = serializers.SerializerMethodField()
 
     class Meta:
         model = FindingScreenshot
         fields = (
-            "id", "finding", "image", "image_url",
+            "id", "finding", "image", "image_url", "file_path",
             "caption", "order",
             "created_at", "updated_at",
         )
         read_only_fields = (
-            "id", "finding", "image", "image_url",
+            "id", "finding", "image", "image_url", "file_path",
             "order", "created_at", "updated_at",
         )
 
@@ -32,6 +33,11 @@ class FindingScreenshotSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         url = obj.image.url
         return request.build_absolute_uri(url) if request else url
+
+    def get_file_path(self, obj: FindingScreenshot) -> str | None:
+        if not obj.image:
+            return None
+        return obj.image.path
 
 
 class FindingSerializer(serializers.ModelSerializer):

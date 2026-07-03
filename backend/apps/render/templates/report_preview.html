@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Report Preview - {{ report.report_code }}</title>
+<style>
+    body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; }
+    h1, h2, h3, h4 { color: #004488; }
+    .cover-page { text-align: center; margin-bottom: 50px; padding: 50px 20px; border-bottom: 2px solid #ccc; }
+    .cover-page h1 { font-size: 2.5em; margin-bottom: 10px; }
+    .cover-page p { font-size: 1.2em; margin: 5px 0; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
+    th, td { padding: 10px; border: 1px solid #ddd; text-align: left; }
+    th { background-color: #f4f4f4; }
+    .severity-Critical { color: #d32f2f; font-weight: bold; }
+    .severity-High { color: #f57c00; font-weight: bold; }
+    .severity-Medium { color: #fbc02d; font-weight: bold; }
+    .severity-Low { color: #388e3c; font-weight: bold; }
+    .severity-Info { color: #1976d2; font-weight: bold; }
+    .finding-block { margin-bottom: 40px; padding: 20px; border: 1px solid #eee; border-left: 5px solid #004488; background: #fafafa; }
+    .screenshot { max-width: 100%; height: auto; border: 1px solid #ccc; margin: 10px 0; }
+    .screenshot-caption { font-style: italic; font-size: 0.9em; color: #666; margin-bottom: 20px; }
+    .section-title { border-bottom: 1px solid #ccc; padding-bottom: 10px; margin-top: 40px; }
+</style>
+</head>
+<body>
+
+<div class="cover-page">
+    <h1>{{ report.project_title }}</h1>
+    <h2>Vulnerability Assessment & Penetration Testing Report</h2>
+    <p><strong>Report Code:</strong> {{ report.report_code }}</p>
+    <p><strong>Client:</strong> {{ report.client_name }}</p>
+    <p><strong>Test Period:</strong> {{ report.start_date }} to {{ report.end_date }}</p>
+    <p><strong>Submitted On:</strong> {{ report.submitted_on }}</p>
+    <p><strong>Contact Person:</strong> {{ report.contact_person }}</p>
+</div>
+
+<h2 class="section-title">1. Key Observations</h2>
+<p>{{ report.key_observations|linebreaks }}</p>
+
+<h2 class="section-title">2. Vulnerable Location</h2>
+<p>{{ report.vulnerable_location|linebreaks }}</p>
+
+<h2 class="section-title">3. Manpower</h2>
+<table>
+    <tr><th>Name</th><th>Role</th></tr>
+    {% for person in report.manpower %}
+    <tr><td>{{ person.name }}</td><td>{{ person.role }}</td></tr>
+    {% empty %}
+    <tr><td colspan="2">No manpower details provided.</td></tr>
+    {% endfor %}
+</table>
+
+<h2 class="section-title">4. Standards</h2>
+<table>
+    <tr><th>Standard</th><th>Version</th><th>Applicability</th></tr>
+    {% for std in report.standards %}
+    <tr><td>{{ std.standard }}</td><td>{{ std.version }}</td><td>{{ std.applicability }}</td></tr>
+    {% empty %}
+    <tr><td colspan="3">No standards provided.</td></tr>
+    {% endfor %}
+</table>
+
+<h2 class="section-title">5. Tools</h2>
+<table>
+    <tr><th>Tool</th><th>Version</th><th>Purpose</th></tr>
+    {% for tool in report.tools %}
+    <tr><td>{{ tool.tool }}</td><td>{{ tool.version }}</td><td>{{ tool.purpose }}</td></tr>
+    {% empty %}
+    <tr><td colspan="3">No tools provided.</td></tr>
+    {% endfor %}
+</table>
+
+<h2 class="section-title">6. Summary Index of Vulnerabilities</h2>
+<p>Total Findings: {{ report.total_findings }}</p>
+<table>
+    <tr><th>S.No</th><th>Vulnerability Name</th><th>Severity</th></tr>
+    {% for finding in report.summary_index %}
+    <tr>
+        <td>{{ finding.serial_no }}</td>
+        <td>{{ finding.name }}</td>
+        <td class="severity-{{ finding.severity }}">{{ finding.severity }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="3">No findings.</td></tr>
+    {% endfor %}
+</table>
+
+<h2 class="section-title">7. Detailed Findings</h2>
+{% for sev in "Critical,High,Medium,Low,Info"|slice:"," %}
+    {% if report.findings_by_severity|dictsort:sev %}
+        <!-- Wait, in Django template, dict lookup with variable is tricky. Let's just iterate over findings_by_severity if we change the structure, or we just iterate over summary_index -->
+    {% endif %}
+{% endfor %}
+
+<!-- Iterating over summary_index since it's already sorted by severity -->
+{% for finding in report.summary_index %}
+<div class="finding-block">
+    <h3>{{ finding.serial_no }}. {{ finding.name }}</h3>
+    <p><strong>Severity:</strong> <span class="severity-{{ finding.severity }}">{{ finding.severity }}</span></p>
+    
+    <p><strong>Vulnerable Path/Port/URL:</strong> {{ finding.vuln_path_port_url }}</p>
+    <p><strong>Vulnerable Parameter:</strong> {{ finding.vuln_parameter }}</p>
+    
+    {% if finding.cve_id or finding.cwe_ids or finding.cvss_vector %}
+    <p>
+        {% if finding.cve_id %}<strong>CVE:</strong> {{ finding.cve_id }} | {% endif %}
+        {% if finding.cwe_ids %}<strong>CWE:</strong> {{ finding.cwe_ids|join:", " }} | {% endif %}
+        {% if finding.cvss_vector %}<strong>CVSS Vector:</strong> {{ finding.cvss_vector }} | {% endif %}
+        {% if finding.epss_score %}<strong>EPSS Score:</strong> {{ finding.epss_score }}{% endif %}
+    </p>
+    {% endif %}
+
+    <h4>Description</h4>
+    <p>{{ finding.description|linebreaks }}</p>
+
+    <h4>Recommendations</h4>
+    <p>{{ finding.recommendations|linebreaks }}</p>
+
+    {% if finding.references_text %}
+    <h4>References</h4>
+    <p>{{ finding.references_text|linebreaks }}</p>
+    {% endif %}
+    
+    {% if finding.additional_observations %}
+    <h4>Additional Observations</h4>
+    <p>{{ finding.additional_observations|linebreaks }}</p>
+    {% endif %}
+
+    {% if finding.screenshots %}
+    <h4>Screenshots</h4>
+    {% for screenshot in finding.screenshots %}
+        <img src="{{ screenshot.file_url }}" alt="{{ screenshot.caption }}" class="screenshot">
+        <div class="screenshot-caption">Figure: {{ screenshot.caption }}</div>
+    {% endfor %}
+    {% endif %}
+</div>
+{% endfor %}
+
+</body>
+</html>

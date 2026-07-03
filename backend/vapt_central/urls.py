@@ -15,10 +15,12 @@ urlpatterns = [
     path("api/health", health, name="health"),
     path("api/", include("apps.accounts.urls")),
     path("api/", include("apps.clients.urls")),
+    path("api/", include("apps.render.urls")),
     path("api/", include("apps.reports.urls")),
     path("api/", include("apps.findings.urls")),
     path("api/", include("apps.cvss.urls")),
     path("api/", include("apps.enrichment.urls")),
+    path("api/", include("apps.templates_admin.urls")),
 ]
 
 if settings.DEBUG:

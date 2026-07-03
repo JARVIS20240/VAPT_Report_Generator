@@ -12,3 +12,9 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_CREDENTIALS = True
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# --- FORCE TEST DATABASE NAME (DO NOT OVERWRITE) ---
+if "default" in DATABASES:
+    DATABASES["default"]["TEST"] = {
+        "NAME": "test_vapt_central",
+    }

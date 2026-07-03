@@ -1,9 +1,2 @@
-import { ReportTabPlaceholder } from "./Detail";
-
-export const PreviewTab = () => (
-  <ReportTabPlaceholder title="Preview" phase="Phase 7" />
-);
-
-export const ExportTab = () => (
-  <ReportTabPlaceholder title="Export" phase="Phase 7" />
-);
+export { default as PreviewTab } from "./PreviewTab";
+export { default as ExportTab } from "./ExportTab";
