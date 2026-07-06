@@ -7,7 +7,7 @@ import { DeleteModal } from "@/components/DeleteModal";
 import { FindingForm } from "@/components/FindingForm";
 import { ScreenshotUploader } from "@/components/ScreenshotUploader";
 import { api } from "@/lib/api";
-import type { FindingRecord, FindingWritePayload, ReportRecord } from "@/lib/types";
+import type { FindingRecord, FindingWritePayload, ReportRecord, SharedReportContextRecord } from "@/lib/types";
 
 type ReportContext = { report: ReportRecord };
 
@@ -28,6 +28,14 @@ export default function FindingEditorPage() {
       const { data } = await api.get<FindingRecord>(
         `/reports/${reportId}/findings/${findingId}/`,
       );
+      return data;
+    },
+  });
+
+  const { data: context } = useQuery({
+    queryKey: ["report-context", reportId],
+    queryFn: async () => {
+      const { data } = await api.get<SharedReportContextRecord>(`/reports/${reportId}/context/`);
       return data;
     },
   });
@@ -102,6 +110,7 @@ export default function FindingEditorPage() {
         disabled={locked}
         submitLabel="Save changes"
         onSubmit={(payload) => updateMut.mutateAsync(payload)}
+        vulnerableLocation={context?.vulnerable_location}
       />
 
       <ScreenshotUploader

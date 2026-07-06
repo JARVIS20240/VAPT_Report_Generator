@@ -12,7 +12,8 @@ import ReportDetailPage from "./pages/Reports/Detail";
 import FindingsListPage from "./pages/Reports/Findings/List";
 import FindingNewPage from "./pages/Reports/Findings/New";
 import FindingEditorPage from "./pages/Reports/Findings/Edit";
-import { ContextTab, ExportTab, PreviewTab } from "./pages/Reports/tabs";
+import ContextTab from "./pages/Reports/ContextTab";
+import { ExportTab, PreviewTab } from "./pages/Reports/tabs";
 
 export const router = createBrowserRouter([
   {

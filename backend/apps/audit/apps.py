@@ -38,6 +38,12 @@ class AuditConfig(AppConfig):
             "testbed_description", "contact_person", "template",
         ])
 
+        SharedReportContext = apps.get_model("reports", "SharedReportContext")
+        register(SharedReportContext, fields=[
+            "report", "vulnerable_location", "key_observations",
+            "manpower", "standards", "tools",
+        ])
+
         # Phase 3 — findings + screenshots
         Finding = apps.get_model("findings", "Finding")
         register(Finding, fields=[

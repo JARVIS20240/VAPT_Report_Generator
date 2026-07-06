@@ -1,9 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
 
 import { FindingForm } from "@/components/FindingForm";
 import { api } from "@/lib/api";
-import type { FindingRecord, FindingWritePayload, ReportRecord } from "@/lib/types";
+import type { FindingRecord, FindingWritePayload, ReportRecord, SharedReportContextRecord } from "@/lib/types";
 
 type ReportContext = { report: ReportRecord };
 
@@ -13,6 +13,14 @@ export default function FindingNewPage() {
   const { report } = useOutletContext<ReportContext>();
   const navigate = useNavigate();
   const qc = useQueryClient();
+
+  const { data: context } = useQuery({
+    queryKey: ["report-context", reportId],
+    queryFn: async () => {
+      const { data } = await api.get<SharedReportContextRecord>(`/reports/${reportId}/context/`);
+      return data;
+    },
+  });
 
   const createMut = useMutation({
     mutationFn: async (payload: FindingWritePayload) => {
@@ -49,6 +57,7 @@ export default function FindingNewPage() {
         error={createMut.error}
         submitLabel="Create finding"
         onSubmit={(payload) => createMut.mutateAsync(payload)}
+        vulnerableLocation={context?.vulnerable_location}
       />
     </section>
   );

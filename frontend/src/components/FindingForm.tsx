@@ -27,6 +27,7 @@ interface FindingFormProps {
   disabled?: boolean;
   submitLabel: string;
   onSubmit: SubmitFn;
+  vulnerableLocation?: string;
 }
 
 const SEVERITY_OPTIONS: { value: Severity | ""; label: string }[] = [
@@ -56,6 +57,7 @@ export function FindingForm({
   disabled = false,
   submitLabel,
   onSubmit,
+  vulnerableLocation = "",
 }: FindingFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
   const [severityOverride, setSeverityOverride] = useState<Severity | "">(
@@ -474,11 +476,12 @@ export function FindingForm({
             />
           </Field>
 
-          <Field label="Path / port / URL" className="col-span-7">
+          <Field label="Vulnerable Location (from Report Context)" className="col-span-7">
             <textarea
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-              className="min-h-[60px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              readOnly
+              disabled
+              value={vulnerableLocation || "Loading context..."}
+              className="min-h-[60px] w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 cursor-not-allowed"
             />
           </Field>
           <Field label="Parameter" className="col-span-5">
