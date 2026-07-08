@@ -203,14 +203,18 @@ def parse_nvd_response(cve_id: str, data: dict) -> dict:
 
     # Dates
     from django.utils.dateparse import parse_datetime
+    from django.utils import timezone
 
     published_str = cve_data.get("published")
     modified_str = cve_data.get("lastModified")
 
     published_at = parse_datetime(published_str) if published_str else None
-    last_modified_at = (
-        parse_datetime(modified_str) if modified_str else None
-    )
+    if published_at and timezone.is_naive(published_at):
+        published_at = timezone.make_aware(published_at)
+
+    last_modified_at = parse_datetime(modified_str) if modified_str else None
+    if last_modified_at and timezone.is_naive(last_modified_at):
+        last_modified_at = timezone.make_aware(last_modified_at)
 
     return {
         "cve_id": cve_id,

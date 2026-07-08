@@ -1,0 +1,34 @@
+
+EXCEPTION: NameError - name 'traceback' is not defined
+Traceback (most recent call last):
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 503, in dispatch
+    self.initial(request, *args, **kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 412, in initial
+    neg = self.perform_content_negotiation(request)
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 316, in perform_content_negotiation
+    return conneg.select_renderer(request, renderers, self.format_kwarg)
+           ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\negotiation.py", line 45, in select_renderer
+    renderers = self.filter_renderers(renderers, format)
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\negotiation.py", line 88, in filter_renderers
+    raise Http404
+django.http.response.Http404
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<string>", line 36, in <module>
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\django\views\decorators\csrf.py", line 65, in _view_wrapper
+    return view_func(request, *args, **kwargs)
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 515, in dispatch
+    response = self.handle_exception(exc)
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 472, in handle_exception
+    response = exception_handler(exc, context)
+  File "D:\VAPT\VAPT_Report_Generator\backend\.venv\Lib\site-packages\rest_framework\views.py", line 83, in exception_handler
+    exc = exceptions.NotFound(*(exc.args))
+  File "<string>", line 16, in new_init
+NameError: name 'traceback' is not defined. Did you forget to import 'traceback'?

@@ -42,7 +42,7 @@ function DocxPanel({ reportId }: { reportId: number }) {
 
     try {
       const response = await api.post(
-        `/reports/${reportId}/export/?format=docx`,
+        `/reports/${reportId}/export?format=docx`,
         null,
         { responseType: "blob", signal: controller.signal }
       );
@@ -212,7 +212,7 @@ function PdfPanel({ reportId }: { reportId: number }) {
 
     try {
       const { data } = await api.post<{ task_id: string; status_url: string }>(
-        `/reports/${reportId}/export/?format=pdf`,
+        `/reports/${reportId}/export?format=pdf`,
         null,
         { signal: controller.signal }
       );
