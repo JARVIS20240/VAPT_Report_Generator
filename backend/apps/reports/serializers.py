@@ -67,6 +67,8 @@ class SharedReportContextSerializer(serializers.ModelSerializer):
         for item in value:
             if not isinstance(item, dict) or "name" not in item or "role" not in item:
                 raise serializers.ValidationError("Each item must have 'name' and 'role'.")
+            if set(item.keys()) != {"name", "role"}:
+                raise serializers.ValidationError("Extra keys are not allowed in manpower row.")
         return value
 
     def validate_standards(self, value):
@@ -75,6 +77,8 @@ class SharedReportContextSerializer(serializers.ModelSerializer):
         for item in value:
             if not isinstance(item, dict) or "standard" not in item or "version" not in item or "applicability" not in item:
                 raise serializers.ValidationError("Each item must have 'standard', 'version', and 'applicability'.")
+            if set(item.keys()) != {"standard", "version", "applicability"}:
+                raise serializers.ValidationError("Extra keys are not allowed in standards row.")
         return value
 
     def validate_tools(self, value):
@@ -83,4 +87,6 @@ class SharedReportContextSerializer(serializers.ModelSerializer):
         for item in value:
             if not isinstance(item, dict) or "tool" not in item or "version" not in item or "purpose" not in item:
                 raise serializers.ValidationError("Each item must have 'tool', 'version', and 'purpose'.")
+            if set(item.keys()) != {"tool", "version", "purpose"}:
+                raise serializers.ValidationError("Extra keys are not allowed in tools row.")
         return value

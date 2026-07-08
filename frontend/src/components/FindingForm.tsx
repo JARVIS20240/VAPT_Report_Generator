@@ -476,15 +476,32 @@ export function FindingForm({
             />
           </Field>
 
-          <Field label="Vulnerable Location (from Report Context)" className="col-span-7">
-            <textarea
+          <Field label="Vulnerable Location (from Report Context)" className="col-span-12">
+            <input
+              type="text"
               readOnly
               disabled
-              value={vulnerableLocation || "Loading context..."}
-              className="min-h-[60px] w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 cursor-not-allowed"
+              value={
+                vulnerableLocation === undefined
+                  ? "Loading context..."
+                  : vulnerableLocation === ""
+                  ? "No vulnerable location set in Context tab."
+                  : vulnerableLocation
+              }
+              className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 cursor-not-allowed"
             />
           </Field>
-          <Field label="Parameter" className="col-span-5">
+
+          <Field label="Vulnerable Path / Port / URL" className="col-span-8">
+            <input
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder="e.g. /api/v1/users or :8443/login"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            />
+          </Field>
+
+          <Field label="Parameter" className="col-span-4">
             <input
               value={parameter}
               onChange={(e) => setParameter(e.target.value)}
