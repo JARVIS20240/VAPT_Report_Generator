@@ -80,6 +80,19 @@ class Finding(models.Model):
     epss_fetched_at = models.DateTimeField(null=True, blank=True)
     nvd_fetched_at = models.DateTimeField(null=True, blank=True)
 
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CONFIRMED = "confirmed", "Confirmed"
+        REMEDIATED = "remediated", "Remediated"
+        RISK_ACCEPTED = "risk_accepted", "Risk Accepted"
+        FALSE_POSITIVE = "false_positive", "False Positive"
+
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        default=Status.OPEN,
+    )
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>{{ context.report.report_title }}</title>
+    <link rel="stylesheet" href="preview.css">
+</head>
+
+<body>
+
+    <!-- Running Elements for CSS Paged Media (WeasyPrint) -->
+    <div id="header-logo">
+        <img src="{{ static('render/assets/header.png') }}" alt="CSU Logo" style="height: 1.2cm;">
+    </div>
+    <div id="header-title">
+        {{ context.report.report_title }}
+    </div>
+
+    <!-- 1. Cover page -->
+    <div class="page cover">
+
+        <!-- TOP: Logo centered -->
+        <div class="cover-logo">
+            <img src="{{ static('render/assets/csu_logo.png') }}" alt="Company Logo">
+        </div>
+
+        <!-- MIDDLE: Company name + Report title -->
+        <div class="cover-title-block">
+            <div class="cover-company">{{ context.report.client_name | upper }}</div>
+            <div class="cover-report-title">{{ context.report.report_title }}</div>
+        </div>
+
+        <!-- BOTTOM LEFT: Date / Project / Version -->
+        <div class="cover-meta">
+            <p>Date: {{ context.report.report_date_month }} {{ context.report.report_date_day }}, {{
+                context.report.report_date_year }}</p>
+            {% if context.report.project_code %}
+            <p>Project: {{ context.report.project_code }}</p>
+            {% endif %}
+            <p>Version {{ context.report.report_version }}</p>
+        </div>
+
+    </div>
+
+    <!-- 2. Table of Contents -->
+    <div class="page section-start">
+        <h1 class="toc-title" id="sec-toc">Table of Contents</h1>
+        <div class="toc-container">
+            <div class="toc-entry level-1">
+                <a href="#sec-toc">
+                    <span class="toc-text">Table of Contents</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">2</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-confidentiality">
+                    <span class="toc-text">Confidentiality Statement</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">3</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-disclaimer">
+                    <span class="toc-text">Disclaimer</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">3</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-contact">
+                    <span class="toc-text">Contact Information</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">3</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-overview">
+                    <span class="toc-text">Assessment Overview</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">4</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-components">
+                    <span class="toc-text">Assessment Components</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">4</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-components">
+                    <span class="toc-text">{% if context.report.penetration_tests and
+                        context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
+                        %}Penetration Test Type{% endif %}</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">4</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-severity">
+                    <span class="toc-text">Finding Severity Ratings</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">5</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-scope">
+                    <span class="toc-text">Scope</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">6</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-scope-exclusions">
+                    <span class="toc-text">Scope Exclusions</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">6</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-client-allowances">
+                    <span class="toc-text">Client Allowances</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">6</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-exec-summary">
+                    <span class="toc-text">Executive Summary</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">7</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-scoping-limits">
+                    <span class="toc-text">Scoping and Time Limitations</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">7</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-testing-summary">
+                    <span class="toc-text">Testing Summary</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">7</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-report-card">
+                    <span class="toc-text">Vulnerability Summary &amp; Report Card</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">9</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-report-card">
+                    <span class="toc-text">{% if context.report.penetration_tests and
+                        context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
+                        %}Penetration Test Type{% endif %}</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">9</span>
+                </a>
+            </div>
+            <div class="toc-entry level-1">
+                <a href="#sec-technical-findings">
+                    <span class="toc-text">Technical Findings</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">11</span>
+                </a>
+            </div>
+            <div class="toc-entry level-2">
+                <a href="#sec-technical-findings">
+                    <span class="toc-text">{% if context.report.penetration_tests and
+                        context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
+                        %}Penetration Test Type{% endif %}</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">11</span>
+                </a>
+            </div>
+            {% if context.report.appendices %}
+            <div class="toc-entry level-2">
+                <a href="#sec-appendices">
+                    <span class="toc-text">Additional Scans and Reports</span>
+                    <span class="toc-dots"></span>
+                    <span class="toc-page">13</span>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 3. Confidentiality Statement + Disclaimer + Contact Information -->
+    <div class="page section-start">
+        <h2 id="sec-confidentiality">Confidentiality Statement</h2>
+        <p>
+            This document is the exclusive and confidential property of <span class="highlight-fact">{{
+                context.report.client_name }}</span> and Cybersecurity Umbrella. It contains proprietary and sensitive
+            information intended solely for authorized use. Any duplication, distribution, disclosure, or use of this
+            document, in whole or in part, in any form or by any means, is strictly prohibited without the prior written
+            consent of both <span class="highlight-fact">{{ context.report.client_name }}</span> and Cybersecurity
+            Umbrella.
+        </p>
+        <p>
+            <span class="highlight-fact">{{ context.report.client_name }}</span> may provide this document to auditors
+            or regulatory bodies under applicable non-disclosure agreements for the purpose of demonstrating compliance
+            with penetration testing and security assessment requirements.
+        </p>
+
+        <h2 id="sec-disclaimer">Disclaimer</h2>
+        <p>
+            This penetration test represents a point-in-time assessment based on the systems and information available
+            during the engagement period. Due to the limited assessment timeframe, not all security controls could be
+            evaluated comprehensively.
+        </p>
+        <p>
+            CSU prioritized identifying vulnerabilities and weaknesses that could pose the highest risk to the
+            organization. Regular security assessments are recommended to help maintain and improve the overall security
+            posture.
+        </p>
+
+        <h2 id="sec-contact">Contact Information</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Name</th>
+                    <th style="width: 30%;">Title</th>
+                    <th style="width: 45%;">Contact Information</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr class="table-group-row">
+                    <td colspan="3"><span class="highlight-fact">{{ context.report.client_name }}</span></td>
+                </tr>
+                <tr>
+                    <td>{{ context.report.client_contact_name | default(context.report.client_name) }}</td>
+                    <td>{{ context.report.client_contact_title | default("") }}</td>
+                    <td>{% if context.report.client_contact_email %}Email: {{ context.report.client_contact_email }}{%
+                        endif %}</td>
+                </tr>
+                <tr class="table-group-row">
+                    <td colspan="3">Cybersecurity Umbrella</td>
+                </tr>
+                <tr>
+                    <td>{{ context.report.lead_tester_name | default("Nilesh Tank") }}</td>
+                    <td>{{ context.report.lead_tester_title | default("Lead Penetration Tester") }}</td>
+                    <td>Email: {{ context.report.lead_tester_email | default("nilesh@cybersecurityumbrella.com") }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 4. Assessment Overview + Assessment Components -->
+    <div class="page section-start">
+        <h2 id="sec-overview">Assessment Overview</h2>
+        <p>
+            From <span class="highlight-fact">{% if context.report.assessment_start_date %}{{
+                context.report.assessment_start_date }}{% else %}[Assessment Start Date]{% endif %}</span> to <span
+                class="highlight-fact">{% if context.report.assessment_end_date %}{{ context.report.assessment_end_date
+                }}{% else %}[Assessment End Date]{% endif %}</span>, <span class="highlight-fact">{{
+                context.report.client_name }}</span> engaged CSU to evaluate the security posture of its infrastructure
+            against current industry best practices, including an internal network penetration test. All testing
+            activities were conducted in alignment with recognized standards, including NIST SP 800-115, the OWASP Top
+            10, and CSU’s customized testing methodologies.
+        </p>
+
+        <p>Phases of penetration testing activities include the following:</p>
+        <ul class="phases-list">
+            <li><strong>Planning</strong> &ndash; Customer goals are gathered and rules of engagement obtained.</li>
+            <li><strong>Discovery</strong> &ndash; Perform scanning and enumeration to identify potential
+                vulnerabilities, weak areas, and exploits.</li>
+            <li><strong>Attack</strong> &ndash; Confirm potential vulnerabilities through exploitation and perform
+                additional discovery upon new access.</li>
+            <li><strong>Reporting</strong> &ndash; Document all found vulnerabilities and exploits, failed attempts, and
+                company strengths and weaknesses.</li>
+        </ul>
+
+        <div class="methodology-placeholder">
+            <img src="{{ static('render/assets/methodology_placeholder.jpeg') }}" alt="Methodology Graphic">
+        </div>
+
+        <h2 id="sec-components">Assessment Components</h2>
+        <h3>Penetration Test Type : {% if context.report.penetration_tests and context.report.penetration_tests[0].type
+            %}{{ context.report.penetration_tests[0].type }}{% else %}CERT-IN OLPST{% endif %}</h3>
+        <p>
+            This assessment was conducted by CSU to evaluate the security posture of the targeted environment based on
+            the defined scope and objectives. Testing activities were performed using industry-standard methodologies
+            and customized assessment techniques relevant to the engagement scope.
+        </p>
+    </div>
+
+    <!-- 5. Finding Severity Ratings -->
+    <div class="page section-start">
+        <h2 id="sec-severity">Finding Severity Ratings</h2>
+        <p>
+            The following table defines levels of severity and corresponding CVSS score range that are used throughout
+            the document to assess vulnerability and risk impact.
+        </p>
+        <table style="width: 100%; margin-top: 0.8rem;">
+            <thead>
+                <tr>
+                    <th style="width: 16%; vertical-align: middle;">Severity</th>
+                    <th style="width: 16%; vertical-align: middle;">CVSS V3<br>Score Range</th>
+                    <th style="width: 68%; vertical-align: middle;">Definition</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td class="sev-bg-critical"
+                        style="text-align: center; font-weight: bold; font-size: 14pt; vertical-align: middle;">Critical
+                    </td>
+                    <td style="text-align: center; vertical-align: middle;">9.0-10.0</td>
+                    <td style="vertical-align: middle; padding: 8px 12px;">Exploitation is straightforward and usually
+                        results in system-level compromise. It is advised to form a plan of action and patch
+                        immediately.</td>
+                </tr>
+                <tr>
+                    <td class="sev-bg-high"
+                        style="text-align: center; font-weight: bold; font-size: 14pt; vertical-align: middle;">High
+                    </td>
+                    <td style="text-align: center; vertical-align: middle;">7.0-8.9</td>
+                    <td style="vertical-align: middle; padding: 8px 12px;">Exploitation is more difficult but could
+                        cause elevated privileges and potentially a loss of data or downtime. It is advised to form a
+                        plan of action and patch as soon as possible.</td>
+                </tr>
+                <tr>
+                    <td class="sev-bg-medium"
+                        style="text-align: center; font-weight: bold; font-size: 14pt; color: #FFFFFF; vertical-align: middle;">
+                        Moderate</td>
+                    <td style="text-align: center; vertical-align: middle;">4.0-6.9</td>
+                    <td style="vertical-align: middle; padding: 8px 12px;">Vulnerabilities exist but are not exploitable
+                        or require extra steps such as social engineering. It is advised to form a plan of action and
+                        patch after high-priority issues have been resolved.</td>
+                </tr>
+                <tr>
+                    <td class="sev-bg-low"
+                        style="text-align: center; font-weight: bold; font-size: 14pt; vertical-align: middle;">Low</td>
+                    <td style="text-align: center; vertical-align: middle;">0.1-3.9</td>
+                    <td style="vertical-align: middle; padding: 8px 12px;">Vulnerabilities are non-exploitable but would
+                        reduce an organization's attack surface. It is advised to form a plan of action and patch during
+                        the next maintenance window.</td>
+                </tr>
+                <tr>
+                    <td class="sev-bg-info"
+                        style="text-align: center; font-weight: bold; font-size: 14pt; vertical-align: middle;">
+                        Informational</td>
+                    <td style="text-align: center; vertical-align: middle;">N/A</td>
+                    <td style="vertical-align: middle; padding: 8px 12px;">No vulnerability exists. Additional
+                        information is provided regarding items noticed during testing, strong controls, and additional
+                        documentation.</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 6. Scope + Scope Exclusions + Client Allowances -->
+    <div class="page section-start">
+        <h2 id="sec-scope">Scope</h2>
+        {% set pt = context.report.penetration_tests[0] if context.report.penetration_tests else None %}
+        <table style="width: 100%; margin-bottom: 1.5rem;">
+            <thead>
+                <tr>
+                    <th style="width: 35%; padding: 8px 12px;">Assessment</th>
+                    <th style="width: 65%; padding: 8px 12px;">Details</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="font-weight: bold; padding: 10px 14px; vertical-align: middle;">{% if pt and pt.type %}{{
+                        pt.type }}{% else %}Penetration Test Type{% endif %}</td>
+                    <td style="font-weight: bold; padding: 10px 14px; vertical-align: middle;">{% if pt and
+                        pt.scope_details %}{{ pt.scope_details }}{% else %}10.x.x.x/8{% endif %}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3 id="sec-scope-exclusions">Scope Exclusions</h3>
+        <p style="text-align: left; margin-bottom: 0.5rem;">Per client request, CSU did not perform the following
+            activities during the assessment:</p>
+        <ul class="bold-bullets">
+            {% if pt and pt.scope_exclusions %}
+            {% for exc in pt.scope_exclusions %}
+            <li>[{{ exc }}]</li>
+            {% endfor %}
+            {% else %}
+            <li>[Scope Exclusion 1]</li>
+            <li>[Scope Exclusion 2]</li>
+            <li>[Additional Exclusions as Applicable]</li>
+            {% endif %}
+        </ul>
+        <p style="text-align: justify; margin-top: 0.8rem; margin-bottom: 1.2rem;">All testing activities not explicitly
+            excluded above were considered authorized within the agreed assessment scope.</p>
+
+        <h3 id="sec-client-allowances">Client Allowances</h3>
+        <p style="text-align: left; margin-bottom: 0.5rem;"><span class="highlight-fact">{{ context.report.client_name
+                }}</span> provided CSU with the following allowances to support the assessment activities:</p>
+        <ul class="bold-bullets">
+            {% if pt and pt.client_allowances %}
+            {% for allow in pt.client_allowances %}
+            <li>[{{ allow }}]</li>
+            {% endfor %}
+            {% else %}
+            <li>[Client Allowance 1]</li>
+            <li>[Client Allowance 2]</li>
+            <li>[Additional Allowances as Applicable]</li>
+            {% endif %}
+        </ul>
+    </div>
+
+    <!-- 7. Executive Summary + Scoping and Time Limitations + Testing Summary -->
+    <div class="page section-start">
+        <h2 id="sec-exec-summary">Executive Summary</h2>
+        <p>
+            CSU evaluated the security posture of <span class="highlight-fact">{{ context.report.client_name }}</span>
+            through a penetration testing engagement conducted from <span class="highlight-fact">{% if
+                context.report.assessment_start_date %}{{ context.report.assessment_start_date }}{% else %}[Assessment
+                Start Date]{% endif %}</span> to <span class="highlight-fact">{% if context.report.assessment_end_date
+                %}{{ context.report.assessment_end_date }}{% else %}[Assessment End Date]{% endif %}</span>. The
+            following sections provide a high-level overview of the assessment activities, identified vulnerabilities,
+            testing outcomes, and key security observations.
+        </p>
+
+        <h2 id="sec-scoping-limits">Scoping and Time Limitations</h2>
+        <p>
+            <strong>CSU</strong> evaluated the security posture of <span class="highlight-fact">{{
+                context.report.client_name }}</span> through a penetration testing engagement conducted from <span
+                class="highlight-fact">{% if context.report.assessment_start_date %}{{
+                context.report.assessment_start_date }}{% else %}[Assessment Start Date]{% endif %}</span> to <span
+                class="highlight-fact">{% if context.report.assessment_end_date %}{{ context.report.assessment_end_date
+                }}{% else %}[Assessment End Date]{% endif %}</span>. The following sections provide a high-level
+            overview of the assessment activities, identified vulnerabilities, testing outcomes, and key security
+            observations.
+        </p>
+        <p>
+            Testing activities were conducted within the allocated assessment timeframe of <span
+                class="highlight-fact">{% if context.report.testing_duration %}{{ context.report.testing_duration }}{%
+                else %}[Testing Duration]{% endif %}</span>.
+        </p>
+
+        <h2 id="sec-testing-summary">Testing Summary</h2>
+        <p>
+            The assessment evaluated the security posture of <span class="highlight-fact">{{ context.report.client_name
+                }}</span> within the defined scope of the engagement. During the assessment, the CSU team performed
+            security testing activities aligned with industry-recognized methodologies, including the OWASP Top 10,
+            OWASP Testing Guide, and the Penetration Testing Execution Standard (PTES) framework.
+        </p>
+
+        <p style="text-align: left; margin-bottom: 0.5rem;">Testing activities included:</p>
+        <ul class="bold-bullets">
+            {% set top_findings = [] %}
+            {% if context.report.penetration_tests and context.report.penetration_tests[0].findings %}
+            {% for f in context.report.penetration_tests[0].findings %}
+            {% if f.severity in ['critical', 'high', 'medium'] %}
+            {% set _ = top_findings.append(f) %}
+            {% endif %}
+            {% endfor %}
+            {% endif %}
+
+            {% if top_findings %}
+            {% for f in top_findings %}
+            <li>{{ f.finding_name }}</li>
+            {% endfor %}
+            {% set shared_activities = context.report.testing_activities if context.report.testing_activities else
+            (context.report.penetration_tests[0].testing_activities if context.report.penetration_tests and
+            context.report.penetration_tests[0].testing_activities else None) %}
+            {% elif shared_activities %}
+            {% for act in shared_activities %}
+            <li>{{ act }}</li>
+            {% endfor %}
+            {% else %}
+            <li>Testing Activity 1 &ndash; e.g., vulnerability scanning</li>
+            <li>Testing Activity 2 &ndash; e.g., authentication testing</li>
+            <li>Testing Activity 3 &ndash; e.g., privilege escalation testing</li>
+            <li>Additional Testing Activities &ndash; e.g., API security testing, lateral movement, configuration review
+            </li>
+            {% endif %}
+        </ul>
+
+        <p style="text-align: left; margin-top: 1rem; margin-bottom: 0.5rem;">During the assessment, CSU identified
+            security weaknesses related to:</p>
+        <ul class="bold-bullets">
+            {% set shared_categories = context.report.finding_categories if context.report.finding_categories else
+            (context.report.penetration_tests[0].finding_categories if context.report.penetration_tests and
+            context.report.penetration_tests[0].finding_categories else None) %}
+            {% if shared_categories %}
+            {% for cat in shared_categories %}
+            <li>[{{ cat }}]</li>
+            {% endfor %}
+            {% else %}
+            <li>[Finding Category 1 &ndash; e.g., weak password policies]</li>
+            <li>[Finding Category 2 &ndash; e.g., outdated software or patch management]</li>
+            <li>[Finding Category 3 &ndash; e.g., insecure access controls]</li>
+            <li>[Additional Finding Categories &ndash; e.g., injection vulnerabilities, insecure configurations, exposed
+                services]</li>
+            {% endif %}
+        </ul>
+
+        <p style="text-align: justify; margin-top: 1rem;">
+            Where permitted within scope, successful exploitation demonstrated the potential impact of identified
+            vulnerabilities, including <span class="highlight-fact">[Potential Impact Examples &ndash; e.g.,
+                unauthorized access, privilege escalation, sensitive data exposure, remote code execution]</span>.
+        </p>
+
+        <!-- 8. Additional Observations -->
+        <p style="text-align: left; margin-top: 1rem; margin-bottom: 0.5rem;">Additional observations identified
+            during testing included:</p>
+        <ul class="bold-bullets">
+            {% set shared_obs = context.report.additional_observations if context.report.additional_observations else
+            None %}
+            {% if shared_obs %}
+            {% for obs in shared_obs %}
+            <li>[{{ obs }}]</li>
+            {% endfor %}
+            {% else %}
+            <li>[Additional Observation 1 &ndash; e.g., insufficient monitoring and alerting]</li>
+            <li>[Additional Observation 2 &ndash; e.g., excessive user permissions]</li>
+            <li>[Additional Observation 3 &ndash; e.g., unsupported or legacy systems]</li>
+            {% endif %}
+        </ul>
+
+        <p style="text-align: justify; margin-top: 1rem;">
+            The identified findings were categorized based on their associated business risk and potential impact.
+            Detailed technical information, affected assets, risk ratings, proof-of-concept evidence, and remediation
+            recommendations are provided within the Technical Findings section of this report.
+        </p>
+    </div>
+
+    <!-- 9. Vulnerability Summary & Report Card -->
+    <div class="page section-start">
+        <h2 id="sec-report-card">Vulnerability Summary & Report Card</h2>
+        <p style="text-align: left; margin-top: 0.5rem; margin-bottom: 0.8rem;">The following tables illustrate the
+            vulnerabilities found by impact and recommended remediations:</p>
+
+        {% set pt = context.report.penetration_tests[0] if context.report.penetration_tests else None %}
+        <p
+            style="font-size: 13pt; font-family: 'Aptos', 'Calibri', 'Arial', sans-serif; margin-top: 0.8rem; margin-bottom: 1.2rem;">
+            <strong>Penetration Test Type : </strong>{% if pt and pt.type %}{{ pt.type }}{% else %}certin_olpst{% endif
+            %}
+        </p>
+
+        {% if context.report.penetration_tests %}
+        {% set counts = context.report.penetration_tests[0].severity_counts %}
+        <table class="report-card-table">
+            <tbody>
+                <tr>
+                    <td class="card-num-critical">{{ counts.critical }}</td>
+                    <td class="card-num-high">{{ counts.high }}</td>
+                    <td class="card-num-medium">{{ counts.medium }}</td>
+                    <td class="card-num-low">{{ counts.low }}</td>
+                    <td class="card-num-info">{{ counts.info }}</td>
+                </tr>
+                <tr>
+                    <td class="card-lbl-critical">Critical</td>
+                    <td class="card-lbl-high">High</td>
+                    <td class="card-lbl-medium">Medium</td>
+                    <td class="card-lbl-low">Low</td>
+                    <td class="card-lbl-info">Informational</td>
+                </tr>
+            </tbody>
+        </table>
+        {% endif %}
+
+        <div class="chart-card-container">
+            <img src="data:image/png;base64,{{ severity_chart_base64 }}" alt="Vulnerability Distribution Overview"
+                class="severity-chart">
+        </div>
+    </div>
+
+    <!-- 9. Finding Table -->
+    <div class="page section-start">
+        <h2 id="sec-finding-table">Finding Table</h2>
+        {% if context.report.penetration_tests %}
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 18%; text-align: center;">Finding ID</th>
+                    <th style="width: 44%; text-align: center;">Finding Name</th>
+                    <th style="width: 20%; text-align: center;">Severity</th>
+                    <th style="width: 18%; text-align: center;">Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for pt in context.report.penetration_tests %}
+                <tr class="table-group-row">
+                    <td colspan="4">Penetration Test Type : {% if pt.type %}{{ pt.type }}{% else %}certin_olpst{% endif
+                        %}</td>
+                </tr>
+                {% if pt.findings %}
+                {% for finding in pt.findings %}
+                <tr>
+                    <td style="text-align: center; font-weight: bold;">{{ finding.finding_id }}</td>
+                    <td style="text-align: left;">{{ finding.finding_name }}</td>
+                    {% set sev = (finding.severity or '')|lower %}
+                    {% if sev == 'critical' %}
+                    <td class="sev-bg-critical" style="text-align: center; font-weight: bold;">Critical</td>
+                    {% elif sev == 'high' %}
+                    <td class="sev-bg-high" style="text-align: center; font-weight: bold;">High</td>
+                    {% elif sev == 'medium' %}
+                    <td class="sev-bg-medium" style="text-align: center; font-weight: bold;">Medium</td>
+                    {% elif sev == 'low' %}
+                    <td class="sev-bg-low" style="text-align: center; font-weight: bold;">Low</td>
+                    {% elif sev in ['info', 'informational'] %}
+                    <td class="sev-bg-info" style="text-align: center; font-weight: bold;">Informational</td>
+                    {% else %}
+                    <td class="sev-bg-info" style="text-align: center; font-weight: bold;">{{ finding.severity }}</td>
+                    {% endif %}
+                    <td style="text-align: left;">
+                        {% set st = (finding.status or '')|lower|replace('_', ' ') %}
+                        {% if st == 'remediated' %}
+                        Remediated
+                        {% elif st == 'risk accepted' %}
+                        Risk Accepted
+                        {% elif st == 'open' %}
+                        Open
+                        {% elif st == 'not applicable' %}
+                        Not Applicable
+                        {% elif st %}
+                        {{ st|title }}
+                        {% else %}
+                        Select Status
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% endif %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No findings recorded.</p>
+        {% endif %}
+    </div>
+
+    <!-- 10. Technical Findings -->
+    {% if context.report.penetration_tests %}
+    {% for pt in context.report.penetration_tests %}
+    {% set outer_loop = loop %}
+    {% if pt.findings %}
+    {% for finding in pt.findings %}
+    <div
+        class="page {% if loop.first and outer_loop.first %}section-start finding-start{% else %}finding-start{% endif %}">
+        {% if loop.first and outer_loop.first %}
+        <h2 id="sec-technical-findings">Technical Findings</h2>
+        <p
+            style="font-size: 13pt; font-family: 'Aptos', 'Calibri', 'Arial', sans-serif; font-weight: bold; margin-top: 0.5rem; margin-bottom: 1rem;">
+            Penetration Test Type : {% if pt.type %}{{ pt.type }}{% else %}certin_olpst{% endif %}
+        </p>
+        {% elif loop.first %}
+        <p
+            style="font-size: 13pt; font-family: 'Aptos', 'Calibri', 'Arial', sans-serif; font-weight: bold; margin-top: 0.5rem; margin-bottom: 1rem;">
+            Penetration Test Type : {% if pt.type %}{{ pt.type }}{% else %}certin_olpst{% endif %}
+        </p>
+        {% endif %}
+
+        <div class="finding-block">
+            {% set sev = (finding.severity or '')|lower %}
+            {% if sev in ['critical', 'high', 'medium', 'low', 'info'] %}
+            {% set bg_cls = 'sev-bg-' ~ sev %}
+            {% elif sev == 'informational' %}
+            {% set bg_cls = 'sev-bg-info' %}
+            {% else %}
+            {% set bg_cls = 'sev-bg-info' %}
+            {% endif %}
+
+            <table class="finding-card-table">
+                <tbody>
+                    <tr>
+                        <td colspan="2" class="{{ bg_cls }}"
+                            style="font-size: 12pt; font-weight: bold; padding: 8px 12px; text-align: left;">
+                            {{ finding.finding_id }}: {{ finding.finding_name }}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">Description:</td>
+                        <td class="card-val">{{ finding.description }}</td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">Affected Endpoint / URL / Port:</td>
+                        <td class="card-val">{{ finding.affected_endpoint }}</td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">Severity:</td>
+                        <td class="card-val">
+                            {% if sev == 'critical' %}
+                            <span class="sev-critical" style="font-weight: bold;">Critical</span>
+                            {% elif sev == 'high' %}
+                            <span class="sev-high" style="font-weight: bold;">High</span>
+                            {% elif sev == 'medium' %}
+                            <span class="sev-medium" style="font-weight: bold;">Medium</span>
+                            {% elif sev == 'low' %}
+                            <span class="sev-low" style="font-weight: bold;">Low</span>
+                            {% elif sev in ['info', 'informational'] %}
+                            <span class="sev-info" style="font-weight: bold;">Informational</span>
+                            {% else %}
+                            <span class="sev-info" style="font-weight: bold;">{{ finding.severity }}</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">CVSS Score:</td>
+                        <td class="card-val">{{ finding.cvss_score }}</td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">CVE/CWE:</td>
+                        <td class="card-val">{{ finding.cve_cwe }}</td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">Remediation:</td>
+                        <td class="card-val">{{ finding.remediation }}</td>
+                    </tr>
+                    <tr>
+                        <td class="card-lbl">References:</td>
+                        <td class="card-val">{{ finding.references }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            {% if finding.screenshots %}
+            <p class="poc-label" style="color: #C00000; font-weight: bold; font-size: 12pt;">Proof of Concept:</p>
+            {% for screenshot in finding.screenshots %}
+            <div class="screenshot-block">
+                <img src="{{ screenshot.file_url }}" alt="{{ screenshot.caption }}">
+                {% if screenshot.caption %}
+                <p class="screenshot-caption">• {{ screenshot.caption }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+    {% endif %}
+    {% endfor %}
+    {% else %}
+    <div class="page section-start">
+        <h2>Technical Findings</h2>
+        <p>No findings recorded.</p>
+    </div>
+    {% endif %}
+
+    <!-- 11. Appendices -->
+    {% if context.report.appendices %}
+    <div class="page section-start">
+        <h2>Appendices</h2>
+        {% for app in context.report.appendices %}
+        <div class="appendix-block">
+            <h3>{{ app.title }}</h3>
+            <p>{{ app.content }}</p>
+            {% if app.image %}
+            <img src="{{ app.image }}" alt="{{ app.title }}">
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 12. Back cover -->
+    <div class="page backcover">
+        <img src="{{ static('render/assets/csu_logo.png') }}" alt="Company Logo">
+    </div>
+
+</body>
+
+</html>

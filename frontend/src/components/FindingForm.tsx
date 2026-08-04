@@ -8,6 +8,7 @@ import type {
   FindingRecord,
   FindingWritePayload,
   Severity,
+  FindingStatus,
 } from "@/lib/types";
 import { CvssCalculator } from "@/components/CvssCalculator";
 
@@ -39,6 +40,14 @@ const SEVERITY_OPTIONS: { value: Severity | ""; label: string }[] = [
   { value: "critical", label: "Critical" },
 ];
 
+const STATUS_OPTIONS: { value: FindingStatus; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "remediated", label: "Remediated" },
+  { value: "risk_accepted", label: "Risk Accepted" },
+  { value: "false_positive", label: "False Positive" },
+];
+
 function deriveSeverity(score: string | null): Severity {
   if (!score) return "info";
   const s = parseFloat(score);
@@ -60,6 +69,7 @@ export function FindingForm({
   vulnerableLocation = "",
 }: FindingFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [status, setStatus] = useState<FindingStatus>(initial?.status ?? "open");
   const [severityOverride, setSeverityOverride] = useState<Severity | "">(
     initial?.severity_override ?? "",
   );
@@ -103,6 +113,7 @@ export function FindingForm({
   // Saved values baseline state for unsaved-change tracking
   const [savedValues, setSavedValues] = useState(() => ({
     name: initial?.name ?? "",
+    status: initial?.status ?? "open",
     severityOverride: initial?.severity_override ?? "",
     path: initial?.vuln_path_port_url ?? "",
     parameter: initial?.vuln_parameter ?? "",
@@ -132,6 +143,7 @@ export function FindingForm({
     if (!initial) return;
     isInitialSyncRef.current = true;
     setName(initial.name);
+    setStatus(initial.status);
     setSeverityOverride(initial.severity_override);
     setPath(initial.vuln_path_port_url);
     setParameter(initial.vuln_parameter);
@@ -172,6 +184,7 @@ export function FindingForm({
     // Reset saved baseline values
     setSavedValues({
       name: initial.name,
+      status: initial.status,
       severityOverride: initial.severity_override,
       path: initial.vuln_path_port_url,
       parameter: initial.vuln_parameter,
@@ -193,6 +206,7 @@ export function FindingForm({
   // Compute form dirty state comparing against last saved baseline
   const isFormDirty = useMemo(() => {
     if (name !== savedValues.name) return true;
+    if (status !== savedValues.status) return true;
     if (severityOverride !== savedValues.severityOverride) return true;
     if (path !== savedValues.path) return true;
     if (parameter !== savedValues.parameter) return true;
@@ -234,6 +248,7 @@ export function FindingForm({
     cvssEnv,
     epssScore,
     epssPercentile,
+    status,
     savedValues,
   ]);
 
@@ -395,6 +410,7 @@ export function FindingForm({
     e.preventDefault();
     const payload: FindingWritePayload = {
       name: name.trim(),
+      status,
       severity_override: severityOverride,
       vuln_path_port_url: path,
       vuln_parameter: parameter,
@@ -422,6 +438,7 @@ export function FindingForm({
       // Update baseline values on successful save to clear form dirty state
       setSavedValues({
         name: name.trim(),
+        status,
         severityOverride,
         path,
         parameter,
@@ -553,6 +570,20 @@ export function FindingForm({
           </header>
 
           <div className="mb-6 grid grid-cols-12 gap-3">
+            <Field label="Status" className="col-span-12 md:col-span-4">
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as FindingStatus)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
             <Field label="Manual severity override" className="col-span-12 md:col-span-4">
               <select
                 value={severityOverride}
