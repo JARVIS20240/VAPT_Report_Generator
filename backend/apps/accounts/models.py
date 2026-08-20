@@ -54,6 +54,7 @@ class User(AbstractUser):
         choices=Role.choices,
         default=Role.VIEWER,
     )
+    updated_at = models.DateTimeField(auto_now=True, null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS: list[str] = []

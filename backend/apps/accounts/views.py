@@ -9,7 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
-from .permissions import IsAdmin
+from .permissions import IsAdmin, IsLeadOrAdmin
 from .serializers import UserCreateSerializer, UserSerializer, UserUpdateSerializer
 
 User = get_user_model()
@@ -43,7 +43,10 @@ class UserViewSet(viewsets.ModelViewSet):
     """
 
     queryset = User.objects.all().order_by("email")
-    permission_classes = (IsAdmin,)
+    def get_permissions(self):
+        if self.action in ("list", "retrieve"):
+            return [IsLeadOrAdmin()]
+        return [IsAdmin()]
     http_method_names = ("get", "post", "patch", "delete", "head", "options")
 
     def get_serializer_class(self):
