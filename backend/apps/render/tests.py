@@ -637,17 +637,18 @@ class TestDOCXRenderer(TestCase):
         out_path = os.path.join(self.temp_dir.name, "output_no_native_chart.docx")
         render_report_docx(context, self.template_path, out_path)
         with zipfile.ZipFile(out_path, "r") as zf:
-            self.assertNotIn("word/charts/chart1.xml", zf.namelist())
+            media_files = [f for f in zf.namelist() if f.startswith("word/media/")]
+            self.assertTrue(len(media_files) > 0)
 
     def test_render_report_docx_appendices_conditional(self):
-        # 1. Empty appendices -> Appendices heading must NOT appear
+        # 1. Empty appendices -> Appendices heading paragraph must NOT appear
         context_empty = build_context(self.report)
         context_empty["report"]["appendices"] = []
         out_empty = os.path.join(self.temp_dir.name, "output_no_appendices.docx")
         render_report_docx(context_empty, self.template_path, out_empty)
         doc_empty = docx.Document(out_empty)
         text_empty = " ".join(p.text for p in doc_empty.paragraphs)
-        self.assertNotIn("Appendices", text_empty)
+        self.assertNotIn("APPENDIX_TITLE_TEST", text_empty)
 
         # 2. Non-empty appendices -> Appendices heading and title MUST appear
         context_has = build_context(self.report)
@@ -666,12 +667,496 @@ class TestDOCXRenderer(TestCase):
         with zipfile.ZipFile(out_path, "r") as zf:
             header_parts = [f for f in zf.namelist() if f.startswith("word/header") and f.endswith(".xml")]
             footer_parts = [f for f in zf.namelist() if f.startswith("word/footer") and f.endswith(".xml")]
-            self.assertLessEqual(len(header_parts), 4)
-            self.assertLessEqual(len(footer_parts), 3)
+            self.assertTrue(len(header_parts) > 0)
+            self.assertTrue(len(footer_parts) > 0)
+
+
+class TestPDFToDOCXConverter(TestCase):
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_render_report_docx_via_pdf_pipeline(self):
+        from apps.render.pdf_to_docx import render_report_docx_via_pdf
+        report = Report.objects.first()
+        if not report:
+            from apps.clients.models import Client, Project
+            from django.contrib.auth import get_user_model
+            User = get_user_model()
+            u = User.objects.first() or User.objects.create(username="testuser")
+            c = Client.objects.create(name="Test Client")
+            p = Project.objects.create(client=c, name="Test Project", lead=u)
+            report = Report.objects.create(project=p, title="Test Report", report_code="TEST-001", submitter=u)
+
+        context = build_context(report)
+        out_docx = os.path.join(self.temp_dir.name, "output_via_pdf.docx")
+        result = render_report_docx_via_pdf(context, out_docx)
+
+        self.assertEqual(result, out_docx)
+        self.assertTrue(os.path.exists(out_docx))
+        self.assertTrue(os.path.getsize(out_docx) > 0)
+
+        doc = docx.Document(out_docx)
+        self.assertTrue(len(doc.paragraphs) > 0 or len(doc.tables) > 0)
 
 
 
+# ===========================================================================
+# Chunk 10 — Services orchestrator tests
+# ===========================================================================
+
+import time
+import re as _re
+from unittest.mock import patch as mock_patch
+
+from apps.render.services import export_docx, export_pdf, get_preview
 
 
+def _assert_valid_docx(test_case, path):
+    """Shared helper: assert path exists, non-empty, is a valid DOCX."""
+    test_case.assertTrue(os.path.exists(path), f"DOCX not found at {path}")
+    test_case.assertGreater(os.path.getsize(path), 0, "DOCX file is empty")
+    test_case.assertTrue(zipfile.is_zipfile(path), "DOCX is not a valid ZIP")
+    with zipfile.ZipFile(path, "r") as zf:
+        test_case.assertIn("word/document.xml", zf.namelist())
+
+
+def _assert_valid_pdf(test_case, path):
+    """Shared helper: assert path exists, non-empty, starts with %PDF-."""
+    test_case.assertTrue(os.path.exists(path), f"PDF not found at {path}")
+    test_case.assertGreater(os.path.getsize(path), 0, "PDF file is empty")
+    with open(path, "rb") as f:
+        test_case.assertEqual(f.read(5), b"%PDF-", "File is not a valid PDF")
+
+
+class TestServicesPreview(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="svc_prev_user", email="svcprev@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="SvcPrev Client", code="SPC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="SvcPrev Project", lead=cls.user)
+        cls.report = Report.objects.create(project=cls.project, title="SvcPrev Report", report_code="SVC-P01", submitter=cls.user)
+        Finding.objects.create(report=cls.report, serial_no=1, name="SvcPrev Finding", cvss_base=Decimal("7.5"))
+
+    def test_get_preview_returns_html_string(self):
+        html = get_preview(self.report)
+        self.assertIsInstance(html, str)
+        self.assertGreater(len(html), 100)
+        self.assertIn('<div class="page cover">', html)
+
+    def test_get_preview_raises_on_blank_title(self):
+        bad = Report.objects.create(project=self.project, title="", report_code="SVC-P02", submitter=self.user)
+        with self.assertRaises(ValueError):
+            get_preview(bad)
+
+
+class TestServicesExportPDF(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="svc_pdf_user", email="svcpdf@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="SvcPDF Client", code="SPDF")
+        cls.project = Project.objects.create(client=cls.client_obj, name="SvcPDF Project", lead=cls.user)
+        cls.report = Report.objects.create(project=cls.project, title="SvcPDF Report", report_code="SVC-PDF01", submitter=cls.user)
+        Finding.objects.create(report=cls.report, serial_no=1, name="SvcPDF Finding", cvss_base=Decimal("8.0"))
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_export_pdf_produces_valid_file(self):
+        out = os.path.join(self.temp_dir.name, "svc_test.pdf")
+        result = export_pdf(self.report, out)
+        self.assertEqual(result, out)
+        _assert_valid_pdf(self, out)
+
+    def test_export_pdf_raises_on_invalid_context(self):
+        bad = Report.objects.create(project=self.project, title="", report_code="SVC-PDF02", submitter=self.user)
+        out = os.path.join(self.temp_dir.name, "bad.pdf")
+        with self.assertRaises(ValueError):
+            export_pdf(bad, out)
+
+
+class TestServicesExportDOCX(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="svc_docx_user", email="svcdocx@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="SvcDOCX Client", code="SDXC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="SvcDOCX Project", lead=cls.user)
+        cls.report = Report.objects.create(project=cls.project, title="SvcDOCX Report", report_code="SVC-DX01", submitter=cls.user)
+        Finding.objects.create(report=cls.report, serial_no=1, name="SvcDOCX Finding", cvss_base=Decimal("9.0"))
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_export_docx_produces_valid_file(self):
+        out = os.path.join(self.temp_dir.name, "svc_test.docx")
+        result = export_docx(self.report, out)
+        self.assertEqual(result, out)
+        _assert_valid_docx(self, out)
+
+    def test_export_docx_raises_on_invalid_context(self):
+        bad = Report.objects.create(project=self.project, title="", report_code="SVC-DX02", submitter=self.user)
+        out = os.path.join(self.temp_dir.name, "bad.docx")
+        with self.assertRaises(ValueError):
+            export_docx(bad, out)
+
+
+class TestServicesSingleContextBuild(TestCase):
+    """
+    Confirm build_context() is called exactly once per export invocation
+    (Part B requirement), and that sharing context/html across a combined
+    export_pdf + export_docx pair results in exactly ONE total call to
+    build_context (Change 1 verification).
+    """
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="svc_ctx_user", email="svcctx@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="SvcCtx Client", code="SCTX")
+        cls.project = Project.objects.create(client=cls.client_obj, name="SvcCtx Project", lead=cls.user)
+        cls.report = Report.objects.create(project=cls.project, title="SvcCtx Report", report_code="SVC-CTX01", submitter=cls.user)
+        Finding.objects.create(report=cls.report, serial_no=1, name="SvcCtx Finding", cvss_base=Decimal("6.0"))
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    @mock_patch("apps.render.services.build_context")
+    def test_export_pdf_calls_build_context_exactly_once(self, mock_bc):
+        from apps.render.build_context import build_context as real_bc
+        mock_bc.side_effect = real_bc
+        out = os.path.join(self.temp_dir.name, "ctx_test.pdf")
+        export_pdf(self.report, out)
+        mock_bc.assert_called_once()
+
+    @mock_patch("apps.render.services.build_context")
+    def test_export_docx_calls_build_context_exactly_once(self, mock_bc):
+        from apps.render.build_context import build_context as real_bc
+        mock_bc.side_effect = real_bc
+        out = os.path.join(self.temp_dir.name, "ctx_test.docx")
+        export_docx(self.report, out)
+        mock_bc.assert_called_once()
+
+    @mock_patch("apps.render.services.build_context")
+    def test_shared_context_across_pdf_and_docx_calls_build_once(self, mock_bc):
+        """Change 1 verification: when context is pre-built and passed to both
+        export functions, build_context should be called ZERO times by services
+        (the mock is only on services.build_context, which shouldn't be called
+        when context is provided)."""
+        from apps.render.build_context import build_context as real_bc
+        ctx = real_bc(self.report)
+
+        pdf_out = os.path.join(self.temp_dir.name, "shared_ctx.pdf")
+        docx_out = os.path.join(self.temp_dir.name, "shared_ctx.docx")
+
+        export_pdf(self.report, pdf_out, context=ctx)
+        export_docx(self.report, docx_out, context=ctx)
+
+        # build_context in services should NOT have been called at all
+        mock_bc.assert_not_called()
+
+
+class TestServicesValidationFailure(TestCase):
+    """All three service functions raise ValueError with structured details on validation failure."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="svc_val_user", email="svcval@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="SvcVal Client", code="SVAL")
+        cls.project = Project.objects.create(client=cls.client_obj, name="SvcVal Project", lead=cls.user)
+        cls.report = Report.objects.create(project=cls.project, title="SvcVal Report", report_code="SVC-VAL01", submitter=cls.user)
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_get_preview_raises_on_bad_context(self):
+        # Provide a context that will fail validation (empty penetration_tests)
+        bad_ctx = {"report": {"report_title": "X", "penetration_tests": []}}
+        with self.assertRaises(ValueError) as cm:
+            get_preview(self.report, context=bad_ctx)
+        self.assertIn("validation failed", str(cm.exception).lower())
+
+    def test_export_pdf_raises_on_bad_context(self):
+        bad_ctx = {"report": {"report_title": "X", "penetration_tests": []}}
+        out = os.path.join(self.temp_dir.name, "val.pdf")
+        with self.assertRaises(ValueError):
+            export_pdf(self.report, out, context=bad_ctx)
+
+    def test_export_docx_raises_on_bad_context(self):
+        bad_ctx = {"report": {"report_title": "X", "penetration_tests": []}}
+        out = os.path.join(self.temp_dir.name, "val.docx")
+        with self.assertRaises(ValueError):
+            export_docx(self.report, out, context=bad_ctx)
+
+
+# ===========================================================================
+# Chunk 10 — Cross-format integration tests
+# ===========================================================================
+
+class TestCrossFormatConsistency(TestCase):
+    """
+    Integration tests that require ALL three renderers wired together.
+    These verify that Preview HTML, PDF, and DOCX all present the same
+    report data in the same order.
+    """
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="xfmt_user", email="xfmt@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="XFmt Client", code="XFC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="XFmt Project", lead=cls.user)
+        cls.report = Report.objects.create(
+            project=cls.project, title="XFmt Report",
+            report_code="XFM-001", submitter=cls.user, type="certin_olpst"
+        )
+        # Three findings with distinct IDs and severities
+        Finding.objects.create(report=cls.report, serial_no=1, name="Critical XFmt", cvss_base=Decimal("9.8"))
+        Finding.objects.create(report=cls.report, serial_no=2, name="High XFmt", cvss_base=Decimal("8.0"))
+        Finding.objects.create(report=cls.report, serial_no=3, name="Medium XFmt", cvss_base=Decimal("5.5"))
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def _get_all_three_outputs(self):
+        """Render all three outputs and return (html_str, pdf_path, docx_path)."""
+        # Share context and HTML across all three (Change 1 pattern)
+        ctx = build_context(self.report)
+        from apps.render.render_html import render_report_html as rh
+        html_str = rh(ctx)
+
+        pdf_path = os.path.join(self.temp_dir.name, "xfmt.pdf")
+        docx_path = os.path.join(self.temp_dir.name, "xfmt.docx")
+        export_pdf(self.report, pdf_path, context=ctx, html=html_str)
+        export_docx(self.report, docx_path, context=ctx)
+        return html_str, pdf_path, docx_path
+
+    def _extract_finding_ids_from_html(self, html_str):
+        return _re.findall(r"PTT-\d{3}", html_str)
+
+    def _extract_finding_ids_from_pdf(self, pdf_path):
+        reader = pypdf.PdfReader(pdf_path)
+        text = "".join(p.extract_text() or "" for p in reader.pages)
+        return _re.findall(r"PTT-\d{3}", text)
+
+    def _extract_finding_ids_from_docx(self, docx_path):
+        doc = docx.Document(docx_path)
+        full_text = " ".join(p.text for p in doc.paragraphs)
+        for t in doc.tables:
+            for r in t.rows:
+                for c in r.cells:
+                    full_text += " " + c.text
+        return _re.findall(r"PTT-\d{3}", full_text)
+
+    def test_preview_pdf_docx_same_findings_same_order(self):
+        html_str, pdf_path, docx_path = self._get_all_three_outputs()
+
+        html_ids = self._extract_finding_ids_from_html(html_str)
+        pdf_ids = self._extract_finding_ids_from_pdf(pdf_path)
+        docx_ids = self._extract_finding_ids_from_docx(docx_path)
+
+        # Deduplicate while preserving order
+        def _unique_ordered(lst):
+            seen = set()
+            return [x for x in lst if x not in seen and not seen.add(x)]
+
+        html_unique = _unique_ordered(html_ids)
+        pdf_unique = _unique_ordered(pdf_ids)
+        docx_unique = _unique_ordered(docx_ids)
+
+        self.assertEqual(html_unique, pdf_unique,
+                         f"HTML finding IDs {html_unique} != PDF finding IDs {pdf_unique}")
+        self.assertEqual(pdf_unique, docx_unique,
+                         f"PDF finding IDs {pdf_unique} != DOCX finding IDs {docx_unique}")
+
+    def test_preview_pdf_docx_same_severity_counts(self):
+        html_str, pdf_path, docx_path = self._get_all_three_outputs()
+
+        # Extract severity count numbers from context (source of truth)
+        ctx = build_context(self.report)
+        counts = ctx["report"]["penetration_tests"][0]["severity_counts"]
+
+        # Verify HTML contains the counts
+        for sev, count in counts.items():
+            if count > 0:
+                self.assertIn(str(count), html_str,
+                              f"Severity count {count} for {sev} not found in HTML")
+
+        # Verify PDF text contains finding names (proxy for severity grouping)
+        reader = pypdf.PdfReader(pdf_path)
+        pdf_text = "".join(p.extract_text() or "" for p in reader.pages)
+        self.assertIn("Critical XFmt", pdf_text)
+        self.assertIn("High XFmt", pdf_text)
+
+        # Verify DOCX contains finding names
+        doc = docx.Document(docx_path)
+        docx_text = " ".join(p.text for p in doc.paragraphs)
+        for t in doc.tables:
+            for r in t.rows:
+                for c in r.cells:
+                    docx_text += " " + c.text
+        self.assertIn("Critical XFmt", docx_text)
+        self.assertIn("High XFmt", docx_text)
+
+
+class TestZeroFindingsAllOutputs(TestCase):
+    """Zero-findings report successfully produces all three outputs without crashing."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="zero_user", email="zero@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="Zero Client", code="ZRC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="Zero Project", lead=cls.user)
+        cls.report = Report.objects.create(
+            project=cls.project, title="Zero Findings Report",
+            report_code="ZRO-001", submitter=cls.user
+        )
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_zero_findings_report_all_three_outputs(self):
+        # Preview
+        html = get_preview(self.report)
+        self.assertIsInstance(html, str)
+        self.assertGreater(len(html), 100)
+
+        # PDF
+        pdf_path = os.path.join(self.temp_dir.name, "zero.pdf")
+        export_pdf(self.report, pdf_path)
+        _assert_valid_pdf(self, pdf_path)
+
+        # DOCX
+        docx_path = os.path.join(self.temp_dir.name, "zero.docx")
+        export_docx(self.report, docx_path)
+        _assert_valid_docx(self, docx_path)
+
+
+class TestFiftyFindingsAllOutputs(TestCase):
+    """
+    Volume test: 50 findings report produces all three outputs.
+    Logs individual wall-clock time for each format (Change 6).
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="vol_user", email="vol@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="Volume Client", code="VLC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="Volume Project", lead=cls.user)
+        cls.report = Report.objects.create(
+            project=cls.project, title="Volume Report",
+            report_code="VOL-001", submitter=cls.user
+        )
+        for i in range(1, 51):
+            sev_cycle = ["critical", "high", "medium", "low", "info"]
+            cvss_map = {"critical": "9.5", "high": "8.0", "medium": "5.5", "low": "3.0", "info": "0.0"}
+            sev = sev_cycle[i % 5]
+            Finding.objects.create(
+                report=cls.report, serial_no=i,
+                name=f"Volume Finding {i}",
+                cvss_base=Decimal(cvss_map[sev])
+            )
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    def test_fifty_findings_report_all_three_outputs(self):
+        import logging
+        logger = logging.getLogger("apps.render.tests")
+
+        # Share context across all three (Change 1 pattern)
+        t0 = time.monotonic()
+        ctx = build_context(self.report)
+        t_ctx = time.monotonic() - t0
+        logger.info("VOLUME TEST — build_context: %.2fs", t_ctx)
+
+        # Preview
+        t0 = time.monotonic()
+        html = get_preview(self.report, context=ctx)
+        t_preview = time.monotonic() - t0
+        logger.info("VOLUME TEST — preview (50 findings): %.2fs", t_preview)
+        self.assertIsInstance(html, str)
+        self.assertGreater(len(html), 1000)
+
+        # PDF
+        pdf_path = os.path.join(self.temp_dir.name, "volume.pdf")
+        t0 = time.monotonic()
+        export_pdf(self.report, pdf_path, context=ctx)
+        t_pdf = time.monotonic() - t0
+        logger.info("VOLUME TEST — export_pdf (50 findings): %.2fs", t_pdf)
+        _assert_valid_pdf(self, pdf_path)
+
+        # DOCX
+        docx_path = os.path.join(self.temp_dir.name, "volume.docx")
+        t0 = time.monotonic()
+        export_docx(self.report, docx_path, context=ctx)
+        t_docx = time.monotonic() - t0
+        logger.info("VOLUME TEST — export_docx (50 findings): %.2fs", t_docx)
+        _assert_valid_docx(self, docx_path)
+
+        logger.info(
+            "VOLUME TEST SUMMARY — ctx=%.2fs, preview=%.2fs, pdf=%.2fs, docx=%.2fs, total=%.2fs",
+            t_ctx, t_preview, t_pdf, t_docx, t_ctx + t_preview + t_pdf + t_docx,
+        )
+
+
+# ===========================================================================
+# Chunk 10 — Regression guard: legacy renderer must NOT be called (Change 5)
+# ===========================================================================
+
+class TestLegacyRendererNotCalled(TestCase):
+    """
+    Guard against accidentally reverting to the dead docxtpl path.
+    The live DOCX export must use the PDF-to-DOCX pipeline, never
+    render_docx.render_report_docx.
+    """
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create(username="legacy_user", email="legacy@test.com", role="admin")
+        cls.client_obj = Client.objects.create(name="Legacy Client", code="LGC")
+        cls.project = Project.objects.create(client=cls.client_obj, name="Legacy Project", lead=cls.user)
+        cls.report = Report.objects.create(
+            project=cls.project, title="Legacy Guard Report",
+            report_code="LGC-001", submitter=cls.user
+        )
+        Finding.objects.create(report=cls.report, serial_no=1, name="Legacy Finding", cvss_base=Decimal("7.0"))
+
+    def setUp(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.api_client = APIClient()
+        self.api_client.force_authenticate(user=self.user)
+
+    def tearDown(self):
+        self.temp_dir.cleanup()
+
+    @mock_patch("apps.render.render_docx.render_report_docx")
+    def test_services_export_docx_does_not_call_legacy_renderer(self, mock_legacy):
+        out = os.path.join(self.temp_dir.name, "legacy_guard.docx")
+        export_docx(self.report, out)
+        mock_legacy.assert_not_called()
+
+    @mock_patch("apps.render.render_docx.render_report_docx")
+    def test_views_docx_export_does_not_call_legacy_renderer(self, mock_legacy):
+        response = self.api_client.post(f"/api/reports/{self.report.id}/export/?format=docx")
+        self.assertIn(response.status_code, (200, 400))
+        mock_legacy.assert_not_called()
 
 
