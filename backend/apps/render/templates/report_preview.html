@@ -5,45 +5,79 @@
     <meta charset="utf-8">
     <title>{{ context.report.report_title }}</title>
     <link rel="stylesheet" href="preview.css">
+    <style>
+        .page.cover {
+            background-image: url("{{ static('render/assets/new_CoverPage_Image.png') }}");
+        }
+        .page.backcover {
+            background-image: url("{{ static('render/assets/New_lastpage_Image.png') }}");
+        }
+    </style>
 </head>
 
 <body>
 
     <!-- Running Elements for CSS Paged Media (WeasyPrint) -->
     <div id="header-logo">
-        <img src="{{ static('render/assets/header.png') }}" alt="CSU Logo" style="height: 1.2cm;">
+        <img src="{{ static('render/assets/new_header_Image.png') }}" alt="Header Banner" style="width: 100%; height: auto;">
     </div>
-    <div id="header-title">
-        {{ context.report.report_title }}
+    <div id="footer-image">
+        <img src="{{ static('render/assets/new_footer_Image.png') }}" alt="Footer Banner" style="width: 100%; height: auto;">
     </div>
 
     <!-- 1. Cover page -->
     <div class="page cover">
-
-        <!-- TOP: Logo centered -->
-        <div class="cover-logo">
-            <img src="{{ static('render/assets/csu_logo.png') }}" alt="Company Logo">
-        </div>
-
-        <!-- MIDDLE: Company name + Report title -->
-        <div class="cover-title-block">
-            <div class="cover-company">{{ context.report.client_name | upper }}</div>
+        <!-- BLUE BOX: Client name + Report title -->
+        <div class="cover-blue-box">
+            <div class="cover-client-name">{{ context.report.client_name }}</div>
             <div class="cover-report-title">{{ context.report.report_title }}</div>
         </div>
-
-        <!-- BOTTOM LEFT: Date / Project / Version -->
-        <div class="cover-meta">
-            <p>Date: {{ context.report.report_date_month }} {{ context.report.report_date_day }}, {{
-                context.report.report_date_year }}</p>
-            {% if context.report.project_code %}
-            <p>Project: {{ context.report.project_code }}</p>
-            {% endif %}
-            <p>Version {{ context.report.report_version }}</p>
-        </div>
-
     </div>
 
-    <!-- 2. Table of Contents -->
+    <!-- 2. Revision History and Approval -->
+    <div class="page section-start">
+        <h2>Revision History</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 20%;">Date</th>
+                    <th style="width: 15%;">Version</th>
+                    <th style="width: 45%;">Revision Description</th>
+                    <th style="width: 20%;">Revised by</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="height: 28px;">&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h2 style="margin-top: 2rem;">Approval</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Name</th>
+                    <th style="width: 30%;">Position, Department</th>
+                    <th style="width: 25%;">Remarks</th>
+                    <th style="width: 20%;">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="height: 28px;">&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                    <td>&nbsp;</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 3. Table of Contents -->
     <div class="page section-start">
         <h1 class="toc-title" id="sec-toc">Table of Contents</h1>
         <div class="toc-container">
@@ -51,42 +85,42 @@
                 <a href="#sec-toc">
                     <span class="toc-text">Table of Contents</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">2</span>
+                    <span class="toc-page">3</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-confidentiality">
                     <span class="toc-text">Confidentiality Statement</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">3</span>
+                    <span class="toc-page">4</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-disclaimer">
                     <span class="toc-text">Disclaimer</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">3</span>
+                    <span class="toc-page">4</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-contact">
                     <span class="toc-text">Contact Information</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">3</span>
+                    <span class="toc-page">4</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-overview">
                     <span class="toc-text">Assessment Overview</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">4</span>
+                    <span class="toc-page">5</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-components">
                     <span class="toc-text">Assessment Components</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">4</span>
+                    <span class="toc-page">5</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
@@ -95,63 +129,63 @@
                         context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
                         %}Penetration Test Type{% endif %}</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">4</span>
+                    <span class="toc-page">5</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-severity">
                     <span class="toc-text">Finding Severity Ratings</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">5</span>
+                    <span class="toc-page">6</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-scope">
                     <span class="toc-text">Scope</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">6</span>
+                    <span class="toc-page">7</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
                 <a href="#sec-scope-exclusions">
                     <span class="toc-text">Scope Exclusions</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">6</span>
+                    <span class="toc-page">7</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
                 <a href="#sec-client-allowances">
                     <span class="toc-text">Client Allowances</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">6</span>
+                    <span class="toc-page">7</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-exec-summary">
                     <span class="toc-text">Executive Summary</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">7</span>
+                    <span class="toc-page">8</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
                 <a href="#sec-scoping-limits">
                     <span class="toc-text">Scoping and Time Limitations</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">7</span>
+                    <span class="toc-page">8</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
                 <a href="#sec-testing-summary">
                     <span class="toc-text">Testing Summary</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">7</span>
+                    <span class="toc-page">8</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-report-card">
                     <span class="toc-text">Vulnerability Summary &amp; Report Card</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">9</span>
+                    <span class="toc-page">10</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
@@ -160,14 +194,14 @@
                         context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
                         %}Penetration Test Type{% endif %}</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">9</span>
+                    <span class="toc-page">10</span>
                 </a>
             </div>
             <div class="toc-entry level-1">
                 <a href="#sec-technical-findings">
                     <span class="toc-text">Technical Findings</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">11</span>
+                    <span class="toc-page">12</span>
                 </a>
             </div>
             <div class="toc-entry level-2">
@@ -176,7 +210,7 @@
                         context.report.penetration_tests[0].type %}{{ context.report.penetration_tests[0].type }}{% else
                         %}Penetration Test Type{% endif %}</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">11</span>
+                    <span class="toc-page">12</span>
                 </a>
             </div>
             {% if context.report.appendices %}
@@ -184,7 +218,7 @@
                 <a href="#sec-appendices">
                     <span class="toc-text">Additional Scans and Reports</span>
                     <span class="toc-dots"></span>
-                    <span class="toc-page">13</span>
+                    <span class="toc-page">14</span>
                 </a>
             </div>
             {% endif %}
@@ -666,8 +700,8 @@
             <table class="finding-card-table">
                 <tbody>
                     <tr>
-                        <td colspan="2" class="{{ bg_cls }}"
-                            style="font-size: 12pt; font-weight: bold; padding: 8px 12px; text-align: left;">
+                        <td colspan="2"
+                            style="background-color: #ff0000; color: #FFFFFF; font-size: 12pt; font-weight: bold; padding: 8px 12px; text-align: left;">
                             {{ finding.finding_id }}: {{ finding.finding_name }}
                         </td>
                     </tr>
@@ -683,17 +717,17 @@
                         <td class="card-lbl">Severity:</td>
                         <td class="card-val">
                             {% if sev == 'critical' %}
-                            <span class="sev-critical" style="font-weight: bold;">Critical</span>
+                            <span style="color: #ff0000; font-weight: bold;">Critical</span>
                             {% elif sev == 'high' %}
-                            <span class="sev-high" style="font-weight: bold;">High</span>
+                            <span style="color: #ff0000; font-weight: bold;">High</span>
                             {% elif sev == 'medium' %}
-                            <span class="sev-medium" style="font-weight: bold;">Medium</span>
+                            <span style="color: #ff0000; font-weight: bold;">Medium</span>
                             {% elif sev == 'low' %}
-                            <span class="sev-low" style="font-weight: bold;">Low</span>
+                            <span style="color: #ff0000; font-weight: bold;">Low</span>
                             {% elif sev in ['info', 'informational'] %}
-                            <span class="sev-info" style="font-weight: bold;">Informational</span>
+                            <span style="color: #ff0000; font-weight: bold;">Informational</span>
                             {% else %}
-                            <span class="sev-info" style="font-weight: bold;">{{ finding.severity }}</span>
+                            <span style="color: #ff0000; font-weight: bold;">{{ finding.severity }}</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -757,7 +791,6 @@
 
     <!-- 12. Back cover -->
     <div class="page backcover">
-        <img src="{{ static('render/assets/csu_logo.png') }}" alt="Company Logo">
     </div>
 
 </body>

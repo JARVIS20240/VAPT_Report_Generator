@@ -7,17 +7,40 @@
  */
 
 #header-logo {
+    position: absolute;
     position: running(header-logo);
+    top: -99999px;
+    left: -99999px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
 }
 
-#header-title {
-    position: running(header-title);
+#header-logo img {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+#footer-image {
+    position: absolute;
+    position: running(footer-image);
+    top: -99999px;
+    left: -99999px;
+}
+
+#footer-image img {
+    height: 0.9cm;
+    width: auto;
+    display: block;
 }
 
 @media screen {
 
     #header-logo,
-    #header-title {
+    #footer-image {
         display: none !important;
     }
 }
@@ -25,59 +48,58 @@
 @page body {
     size: A4 portrait;
     margin-top: 2.8cm;
-    margin-bottom: 2.8cm;
+    margin-bottom: 2.5cm;
     margin-left: 2cm;
     margin-right: 2cm;
 
-    @top-left {
+    @top-center {
         content: element(header-logo);
         vertical-align: bottom;
-        border-bottom: 1px solid #000000;
-        padding-bottom: 6px;
+        width: 100%;
+        margin: 0;
+        padding: 0;
     }
 
-    @top-right {
-        content: "";
-        border-bottom: 1px solid #000000;
-    }
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-center { content: none; }
 
     @bottom-left {
-        content: "";
-        border-top: 1px solid #000000;
-    }
-
-    @bottom-center {
-        content: "Cybersecurity Umbrella Corp © 2026,\A Copying without permission is prohibited. All rights reserved.";
-        white-space: pre-wrap;
-        font-family: 'Calibri', 'Arial', sans-serif;
-        font-size: 12pt;
-        color: #000000;
-        text-align: center;
-        border-top: 1px solid #000000;
-        padding-top: 6px;
+        content: element(footer-image);
+        vertical-align: middle;
     }
 
     @bottom-right {
         content: "Page " counter(page) " of " counter(pages);
         font-family: 'Calibri', 'Arial', sans-serif;
-        font-size: 9.5pt;
-        color: #000000;
+        font-size: 9pt;
+        color: #333333;
         text-align: right;
-        border-top: 1px solid #000000;
-        padding-top: 6px;
+        vertical-align: middle;
+        padding-right: 5px;
     }
 }
 
 @page cover {
     size: A4;
     margin: 0;
-    /* No running header or footer on the cover — clean page */
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
 }
 
 @page backcover {
     size: A4;
     margin: 0;
-    /* deliberately no @top/@bottom rules */
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
 }
 
 .page.cover {
@@ -130,116 +152,101 @@ body {
 }
 
 /* ======================
-   COVER PAGE LAYOUT
-   Match reference: logo top-center, title mid-center, italic meta bottom-left
+   COVER PAGE LAYOUT (Full-bleed Background Image with Overlaid Text Boxes)
    ====================== */
 
 .cover {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    /* push meta to bottom */
-    align-items: stretch;
+    position: relative;
     width: 210mm;
     height: 297mm;
-    padding: 2.5cm 2cm 1.5cm 2cm;
-    box-sizing: border-box;
-    background-color: #FFFFFF;
+    max-height: 297mm;
+    padding: 0 !important;
     margin: 0 auto 32px auto;
+    box-sizing: border-box;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: hidden;
+    page-break-before: avoid;
+    page-break-after: always;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
     border-radius: 2px;
-    page-break-after: always;
 }
 
-/* Logo — centered horizontally at the top */
-.cover-logo {
-    display: flex;
-    justify-content: center;
-    align-items: flex-start;
-    padding-top: 0.5cm;
-    width: 100%;
+/* BLUE BOX: Client Name + Report Title (Upper-Left/Middle region) */
+.cover-blue-box {
+    position: absolute;
+    top: 33%;
+    left: 8%;
+    width: 46%;
+    color: #FFFFFF;
+    text-align: left;
+    z-index: 2;
 }
 
-.cover-logo img {
-    height: 3cm;
-    max-width: 10cm;
-    max-height: 4.5cm;
-    width: auto;
-    object-fit: contain;
-    margin: 0 auto;
-}
-
-/* Title block — centered horizontally, pushed to vertical middle by flex spacers */
-.cover-title-block {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    text-align: center;
-    padding: 1cm 0;
-    width: 100%;
-}
-
-.cover-company {
-    font-size: 22pt;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #000000;
-    margin-bottom: 0.4cm;
+.cover-client-name {
     font-family: 'Calibri', 'Arial', sans-serif;
-    text-align: center;
+    font-size: 26pt;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
 }
 
 .cover-report-title {
-    font-size: 22pt;
-    font-weight: 400;
-    color: #000000;
     font-family: 'Calibri', 'Arial', sans-serif;
-    text-align: center;
+    font-size: 18pt;
+    font-weight: 400;
+    color: #F1F5F9;
+    line-height: 1.25;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
 }
 
-/* Bottom meta block — italic Arial 12pt, left-aligned, with bottom border under metadata */
-.cover-meta {
-    border-bottom: 1px solid #000000;
-    padding-bottom: 0.25cm;
-    margin-bottom: 0.5cm;
+/* GREEN BOX: Metadata (Date / Project / Version) */
+.cover-green-box {
+    position: absolute;
+    top: 59.5%;
+    left: 55%;
+    width: 40%;
+    color: #FFFFFF;
     text-align: left;
-    width: 100%;
+    z-index: 2;
 }
 
-.cover-meta p {
-    margin: 2px 0 !important;
-    font-family: 'Arial', sans-serif;
-    font-size: 12pt;
-    font-style: italic;
-    font-weight: bold;
-    color: #000000;
-    line-height: 1.25 !important;
+.cover-meta-item {
+    margin: 4px 0 !important;
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 13pt;
+    font-weight: 600;
+    color: #FFFFFF !important;
+    line-height: 1.35 !important;
     text-align: left !important;
+    white-space: nowrap !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
 }
-
 
 .backcover {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-color: #FFFFFF;
+    position: relative;
     width: 210mm;
     height: 297mm;
+    max-height: 297mm;
+    padding: 0 !important;
     margin: 0 auto 32px auto;
+    box-sizing: border-box;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: hidden;
+    page-break-before: always;
+    page-break-after: avoid;
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
     border-radius: 2px;
-    box-sizing: border-box;
-    page-break-after: always;
-}
-
-.backcover img {
-    max-width: 10cm;
-    max-height: 4.5cm;
-    width: auto;
-    height: auto;
-    object-fit: contain;
 }
 
 /* Table of Contents Styling */
@@ -426,7 +433,7 @@ td {
 }
 
 th {
-    background-color: #2C74B5;
+    background-color: #C00000;
     color: #FFFFFF;
     font-weight: bold;
     text-align: center;

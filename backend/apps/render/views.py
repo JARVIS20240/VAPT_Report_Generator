@@ -18,10 +18,9 @@ from apps.accounts.models import Role
 from apps.reports.models import Report
 from apps.reports.permissions import CanReadReport
 
-from .build_context import build_context
-from .render_html import RenderHTMLError, render_report_html
+from .render_html import RenderHTMLError
+from .services import export_docx, get_preview
 from .tasks import render_pdf_task
-from .validate_context import validate_context
 
 logger = logging.getLogger(__name__)
 
@@ -42,22 +41,12 @@ class ReportPreviewView(APIView):
         self.check_object_permissions(request, report)
 
         try:
-            context = build_context(report)
+            rendered_html = get_preview(report)
         except ValueError as e:
             return Response(
                 {"error": "Failed to build context", "details": [str(e)]},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-
-        val_result = validate_context(context)
-        if not val_result.is_valid:
-            return Response(
-                {"error": "Validation failed", "details": val_result.errors},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        try:
-            rendered_html = render_report_html(context)
         except RenderHTMLError as e:
             logger.error(f"HTML rendering error for report {report_id}: {e}", exc_info=True)
             return Response(
@@ -66,8 +55,6 @@ class ReportPreviewView(APIView):
             )
 
         response_data = {"html": rendered_html}
-        if val_result.warnings:
-            response_data["warnings"] = val_result.warnings
 
         return Response(response_data, status=status.HTTP_200_OK)
 
@@ -126,28 +113,6 @@ class ReportExportView(APIView):
             report = get_object_or_404(reports_qs, pk=report_id)
             self.check_object_permissions(request, report)
 
-            try:
-                context = build_context(report)
-            except ValueError as e:
-                return Response(
-                    {"error": "Failed to build context", "details": [str(e)]},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            val_result = validate_context(context)
-            if not val_result.is_valid:
-                return Response(
-                    {"error": "Validation failed", "details": val_result.errors},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            template_path = os.path.join(settings.MEDIA_ROOT, "templates", "VAPT_Template.docx")
-            if not os.path.exists(template_path):
-                return Response(
-                    {"error": "DOCX template file missing"},
-                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                )
-
             media_root = getattr(settings, "MEDIA_ROOT", "media")
             reports_dir = os.path.join(media_root, "generated_reports")
             os.makedirs(reports_dir, exist_ok=True)
@@ -156,8 +121,12 @@ class ReportExportView(APIView):
             output_path = os.path.abspath(os.path.join(reports_dir, output_filename))
 
             try:
-                from .render_docx import render_report_docx
-                render_report_docx(context, template_path, output_path)
+                export_docx(report, output_path)
+            except ValueError as e:
+                return Response(
+                    {"error": "Failed to build context", "details": [str(e)]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             except Exception as e:
                 logger.error(f"DOCX rendering error for report {report_id}: {e}", exc_info=True)
                 return Response(
