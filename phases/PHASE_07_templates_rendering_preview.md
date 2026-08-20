@@ -1,14 +1,17 @@
 # Phase 7 — Templates + Word/PDF rendering + preview (4 days)
 
 ## 1. Objective
+
 Turn everything captured in Phases 2–6 into the actual deliverable: a **CERT-IN-style Word document and PDF**, visually identical to the existing `ElentraNode CERT-IN OLPST Report 2026.pdf` sample, plus a live HTML preview that mirrors what the rendered document will look like. This is the highest-risk phase in the plan (per Risk #6) — the default `.docx` template must be rebuilt from the sample PDF, and PDF fidelity via LibreOffice has known sharp edges.
 
 ## 2. Prerequisites
+
 - Phases 2, 3, 6 — Report, Findings, SharedReportContext all populated.
 - Phase 4 — CVSS scores live on Findings (rendered into per-finding pages).
 - Phase 5 — CVE/CWE/EPSS enrichment data live on Findings (rendered too).
 
 ## 3. Scope — In
+
 - **Default `.docx` template** rebuilt 1:1 from the CERT-IN sample, including:
   - Cover page (logo, project title, dates, contact).
   - Disclaimer / non-disclosure section.
@@ -36,11 +39,13 @@ Turn everything captured in Phases 2–6 into the actual deliverable: a **CERT-I
   - `POST /api/reports/{id}/preview` — returns the HTML preview document.
 
 ## 4. Scope — Out (deferred)
+
 - AI-generated executive summary text consumed by the template → Phase 9 (Phase 7 just leaves a placeholder text block; if Phase 9 hasn't shipped, it stays a free-text field from Phase 6).
 - Customer-facing portals or external sharing links → non-goal.
 - Mobile-friendly preview → not in v1.
 
 ## 5. Files to create / modify
+
 ```
 backend/
 └── apps/
@@ -71,14 +76,19 @@ frontend/
 ```
 
 ## 6. Data model slice
+
 From `VAPT_plan.pdf` § *Data model (Django)*:
+
 ```
 ReportTemplate   name, file (.docx with Jinja tags), is_default, owner
 ```
+
 Plus the FK from `Report.template` (declared in Phase 2 as forward reference) is now resolved.
 
 ## 7. API surface
+
 From `VAPT_plan.pdf` § *Backend API surface (DRF)*:
+
 ```
 # Templates (admin)
 GET/POST/DELETE        /api/templates
@@ -91,7 +101,9 @@ POST   /api/reports/{id}/export?format=pdf
 ```
 
 ## 8. Frontend routes / components
+
 From `VAPT_plan.pdf` § *Frontend route map*:
+
 ```
 /reports/:id/preview      → HTML preview
 /reports/:id/export       → download Word/PDF
@@ -99,13 +111,16 @@ From `VAPT_plan.pdf` § *Frontend route map*:
 ```
 
 ## 9. External integrations (this phase)
+
 - **`docxtpl`:** https://docxtpl.readthedocs.io
 - **LibreOffice headless:** `soffice --headless --convert-to pdf <file>.docx` (host-installed; called as a subprocess from the Celery worker — confirm `soffice` is on `PATH` for the worker process).
 
 ## 10. Acceptance — "Done when"
+
 > A finalized report from the seeded template visually matches the sample PDF (cover, layout, finding pages).
 
 Sub-criteria:
+
 - Cover page, disclaimer, TOC, manpower / standards / tools tables, summary index, per-severity grouping all render in correct order.
 - Word's TOC field is updated by LibreOffice on PDF conversion (verify TOC entries resolve to real page numbers).
 - Per-finding pages include: serial no, name, vulnerable path/port/URL, vulnerable parameter, CVE, CWE chips, CVSS vector + base/temporal/environmental, EPSS score + percentile, description, recommendations, references, additional observations, and screenshots with captions in order.
@@ -113,12 +128,14 @@ Sub-criteria:
 - Live HTML preview is byte-pixel-similar (visually) to the rendered Word document (same context dict → same output).
 
 ## 11. Risks & open questions
+
 - **Risk #6 — CERT-IN template fidelity (highest-risk task in the plan).** The sample is a PDF; rebuilding it as a proper `.docx` with Jinja tags requires careful work in Word. **Recommend a 1-day buffer.** Lock the template to LibreOffice-friendly constructs (avoid uncommon footer styles, embedded fonts).
 - **Risk #3 — PDF fidelity.** LibreOffice produces excellent Word→PDF for our layout, but very complex Word features (some footer styles, embedded fonts) sometimes shift. Visually verify in this phase.
 - **TOC update on PDF conversion** — LibreOffice updates TOC fields on `--convert-to pdf` if the field is correctly defined. Verify the seeded template's TOC field works; if not, fall back to building the TOC programmatically.
 - **`InlineImage` and screenshot resize** — image was already resized in Phase 3 to ≤1920px; choose a render-time width (e.g. 6 inches at 150 dpi) inside the template so screenshots don't blow past the page margins.
 
 ## 12. Cross-references
+
 - `VAPT_plan.pdf` § *Phase 7 — Templates + Word/PDF rendering + preview (4 days)*
 - `VAPT_plan.pdf` § *Report rendering pipeline* — diagram of context → docxtpl → docx → soffice → pdf, plus parallel HTML preview.
 - `VAPT_plan.pdf` § *Per-finding fields* — exact list to render per finding.

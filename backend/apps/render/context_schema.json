@@ -1,0 +1,232 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["report"],
+  "properties": {
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "company_name",
+        "report_title",
+        "report_date_month",
+        "report_date_day",
+        "report_date_year",
+        "project_code",
+        "report_version",
+        "client_name",
+        "client_contact_name",
+        "client_contact_title",
+        "client_contact_email",
+        "lead_tester_name",
+        "lead_tester_title",
+        "lead_tester_email",
+        "assessment_start_date",
+        "assessment_end_date",
+        "testing_duration",
+        "executive_summary",
+        "manpower",
+        "standards",
+        "tools",
+        "penetration_tests",
+        "appendices"
+      ],
+      "properties": {
+        "company_name": { "type": "string" },
+        "report_title": { "type": "string", "minLength": 1 },
+        "report_date_month": { "type": "string" },
+        "report_date_day": { "type": "string" },
+        "report_date_year": { "type": "string", "pattern": "^[0-9]{4}$" },
+        "project_code": { "type": "string" },
+        "report_version": { "type": "string" },
+        "client_name": { "type": "string" },
+        "client_contact_name": { "type": "string" },
+        "client_contact_title": { "type": "string" },
+        "client_contact_email": {
+          "anyOf": [
+            { "type": "string", "format": "email" },
+            { "type": "string", "maxLength": 0 }
+          ]
+        },
+        "lead_tester_name": { "type": "string" },
+        "lead_tester_title": { "type": "string" },
+        "lead_tester_email": {
+          "anyOf": [
+            { "type": "string", "format": "email" },
+            { "type": "string", "maxLength": 0 }
+          ]
+        },
+        "assessment_start_date": { "type": "string" },
+        "assessment_end_date": { "type": "string" },
+        "testing_duration": { "type": "string" },
+        "executive_summary": { "type": "string" },
+        "manpower": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "role"],
+            "properties": {
+              "name": { "type": "string" },
+              "role": { "type": "string" }
+            }
+          }
+        },
+        "standards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["standard", "version", "applicability"],
+            "properties": {
+              "standard": { "type": "string" },
+              "version": { "type": "string" },
+              "applicability": { "type": "string" }
+            }
+          }
+        },
+        "tools": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["tool", "version", "purpose"],
+            "properties": {
+              "tool": { "type": "string" },
+              "version": { "type": "string" },
+              "purpose": { "type": "string" }
+            }
+          }
+        },
+        "appendices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "content": { "type": "string" },
+              "image": { "type": ["string", "null"] }
+            },
+            "required": ["title", "content"],
+            "additionalProperties": false
+          }
+        },
+        "penetration_tests": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "scope_details",
+              "scope_exclusions",
+              "client_allowances",
+              "testing_activities",
+              "finding_categories",
+              "severity_counts",
+              "findings"
+            ],
+            "properties": {
+              "type": { "type": "string" },
+              "scope_details": { "type": "string" },
+              "scope_exclusions": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "client_allowances": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "testing_activities": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "finding_categories": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "severity_counts": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["critical", "high", "medium", "low", "info"],
+                "properties": {
+                  "critical": { "type": "integer" },
+                  "high": { "type": "integer" },
+                  "medium": { "type": "integer" },
+                  "low": { "type": "integer" },
+                  "info": { "type": "integer" }
+                }
+              },
+              "findings": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "finding_id",
+                    "finding_name",
+                    "description",
+                    "affected_endpoint",
+                    "severity",
+                    "cvss_score",
+                    "cve_cwe",
+                    "remediation",
+                    "references",
+                    "status",
+                    "screenshots",
+                    "vuln_parameter",
+                    "cvss_vector",
+                    "cvss_base",
+                    "cvss_temporal",
+                    "cvss_environmental",
+                    "epss_score",
+                    "epss_percentile"
+                  ],
+                  "properties": {
+                    "finding_id": { "type": "string" },
+                    "finding_name": { "type": "string" },
+                    "description": { "type": "string" },
+                    "affected_endpoint": { "type": "string" },
+                    "severity": {
+                      "type": "string",
+                      "enum": ["critical", "high", "medium", "low", "info"]
+                    },
+                    "cvss_score": { "type": "string" },
+                    "cve_cwe": { "type": "string" },
+                    "remediation": { "type": "string" },
+                    "references": { "type": "string" },
+                    "status": {
+                      "type": "string",
+                      "enum": ["open", "confirmed", "remediated", "risk_accepted", "false_positive"]
+                    },
+                    "vuln_parameter": { "type": "string" },
+                    "cvss_vector": { "type": "string" },
+                    "cvss_base": { "type": ["number", "null"] },
+                    "cvss_temporal": { "type": ["number", "null"] },
+                    "cvss_environmental": { "type": ["number", "null"] },
+                    "epss_score": { "type": ["number", "null"] },
+                    "epss_percentile": { "type": ["number", "null"] },
+                    "screenshots": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": ["file_path", "file_url", "caption"],
+                        "properties": {
+                          "file_path": { "type": "string" },
+                          "file_url": { "type": "string" },
+                          "caption": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

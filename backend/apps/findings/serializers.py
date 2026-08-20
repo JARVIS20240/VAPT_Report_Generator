@@ -42,7 +42,7 @@ class FindingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Finding
         fields = (
-            "id", "report", "serial_no", "name",
+            "id", "report", "serial_no", "name", "status",
             "severity", "severity_override", "severity_derived",
             "vuln_path_port_url", "vuln_parameter",
             "description", "recommendations", "references_text",

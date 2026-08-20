@@ -12,8 +12,8 @@ class FindingScreenshotInline(admin.TabularInline):
 
 @admin.register(Finding)
 class FindingAdmin(admin.ModelAdmin):
-    list_display = ("serial_no", "name", "report", "severity", "cvss_base", "cve_id")
-    list_filter = ("report__project__client", "severity_override")
+    list_display = ("serial_no", "name", "report", "severity", "status", "cvss_base", "cve_id")
+    list_filter = ("report__project__client", "severity_override", "status")
     search_fields = ("name", "cve_id", "report__report_code")
     autocomplete_fields = ("report",)
     inlines = (FindingScreenshotInline,)

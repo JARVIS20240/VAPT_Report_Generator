@@ -8,6 +8,7 @@ import type {
   FindingRecord,
   FindingWritePayload,
   Severity,
+  FindingStatus,
 } from "@/lib/types";
 import { CvssCalculator } from "@/components/CvssCalculator";
 
@@ -27,6 +28,7 @@ interface FindingFormProps {
   disabled?: boolean;
   submitLabel: string;
   onSubmit: SubmitFn;
+  vulnerableLocation?: string;
 }
 
 const SEVERITY_OPTIONS: { value: Severity | ""; label: string }[] = [
@@ -36,6 +38,14 @@ const SEVERITY_OPTIONS: { value: Severity | ""; label: string }[] = [
   { value: "medium", label: "Medium" },
   { value: "high", label: "High" },
   { value: "critical", label: "Critical" },
+];
+
+const STATUS_OPTIONS: { value: FindingStatus; label: string }[] = [
+  { value: "open", label: "Open" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "remediated", label: "Remediated" },
+  { value: "risk_accepted", label: "Risk Accepted" },
+  { value: "false_positive", label: "False Positive" },
 ];
 
 function deriveSeverity(score: string | null): Severity {
@@ -56,8 +66,10 @@ export function FindingForm({
   disabled = false,
   submitLabel,
   onSubmit,
+  vulnerableLocation = "",
 }: FindingFormProps) {
   const [name, setName] = useState(initial?.name ?? "");
+  const [status, setStatus] = useState<FindingStatus>(initial?.status ?? "open");
   const [severityOverride, setSeverityOverride] = useState<Severity | "">(
     initial?.severity_override ?? "",
   );
@@ -101,6 +113,7 @@ export function FindingForm({
   // Saved values baseline state for unsaved-change tracking
   const [savedValues, setSavedValues] = useState(() => ({
     name: initial?.name ?? "",
+    status: initial?.status ?? "open",
     severityOverride: initial?.severity_override ?? "",
     path: initial?.vuln_path_port_url ?? "",
     parameter: initial?.vuln_parameter ?? "",
@@ -130,6 +143,7 @@ export function FindingForm({
     if (!initial) return;
     isInitialSyncRef.current = true;
     setName(initial.name);
+    setStatus(initial.status);
     setSeverityOverride(initial.severity_override);
     setPath(initial.vuln_path_port_url);
     setParameter(initial.vuln_parameter);
@@ -170,6 +184,7 @@ export function FindingForm({
     // Reset saved baseline values
     setSavedValues({
       name: initial.name,
+      status: initial.status,
       severityOverride: initial.severity_override,
       path: initial.vuln_path_port_url,
       parameter: initial.vuln_parameter,
@@ -191,6 +206,7 @@ export function FindingForm({
   // Compute form dirty state comparing against last saved baseline
   const isFormDirty = useMemo(() => {
     if (name !== savedValues.name) return true;
+    if (status !== savedValues.status) return true;
     if (severityOverride !== savedValues.severityOverride) return true;
     if (path !== savedValues.path) return true;
     if (parameter !== savedValues.parameter) return true;
@@ -232,6 +248,7 @@ export function FindingForm({
     cvssEnv,
     epssScore,
     epssPercentile,
+    status,
     savedValues,
   ]);
 
@@ -393,6 +410,7 @@ export function FindingForm({
     e.preventDefault();
     const payload: FindingWritePayload = {
       name: name.trim(),
+      status,
       severity_override: severityOverride,
       vuln_path_port_url: path,
       vuln_parameter: parameter,
@@ -420,6 +438,7 @@ export function FindingForm({
       // Update baseline values on successful save to clear form dirty state
       setSavedValues({
         name: name.trim(),
+        status,
         severityOverride,
         path,
         parameter,
@@ -474,14 +493,32 @@ export function FindingForm({
             />
           </Field>
 
-          <Field label="Path / port / URL" className="col-span-7">
-            <textarea
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-              className="min-h-[60px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+          <Field label="Vulnerable Location (from Report Context)" className="col-span-12">
+            <input
+              type="text"
+              readOnly
+              disabled
+              value={
+                vulnerableLocation === undefined
+                  ? "Loading context..."
+                  : vulnerableLocation === ""
+                  ? "No vulnerable location set in Context tab."
+                  : vulnerableLocation
+              }
+              className="w-full rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-500 cursor-not-allowed"
             />
           </Field>
-          <Field label="Parameter" className="col-span-5">
+
+          <Field label="Vulnerable Path / Port / URL" className="col-span-8">
+            <input
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              placeholder="e.g. /api/v1/users or :8443/login"
+              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+            />
+          </Field>
+
+          <Field label="Parameter" className="col-span-4">
             <input
               value={parameter}
               onChange={(e) => setParameter(e.target.value)}
@@ -533,6 +570,20 @@ export function FindingForm({
           </header>
 
           <div className="mb-6 grid grid-cols-12 gap-3">
+            <Field label="Status" className="col-span-12 md:col-span-4">
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as FindingStatus)}
+                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                {STATUS_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+
             <Field label="Manual severity override" className="col-span-12 md:col-span-4">
               <select
                 value={severityOverride}

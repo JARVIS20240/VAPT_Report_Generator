@@ -1,0 +1,820 @@
+/*
+ * NOTE FOR REVIEWERS:
+ * This stylesheet uses CSS Paged Media Level 3 features (@page rules with @top-left, @top-center, @bottom-center
+ * and position: running()). These are supported by PDF engines like WeasyPrint.
+ * Standard browser print previews (Chrome/Firefox Ctrl+P) do not render CSS Paged Media running elements.
+ * Always test/validate visual pagination and headers/footers using WeasyPrint output.
+ */
+
+#header-logo {
+    position: absolute;
+    position: running(header-logo);
+    top: -99999px;
+    left: -99999px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+}
+
+#header-logo img {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0;
+    padding: 0;
+}
+
+#footer-image {
+    position: absolute;
+    position: running(footer-image);
+    top: -99999px;
+    left: -99999px;
+}
+
+#footer-image img {
+    height: 0.9cm;
+    width: auto;
+    display: block;
+}
+
+@media screen {
+
+    #header-logo,
+    #footer-image {
+        display: none !important;
+    }
+}
+
+@page body {
+    size: A4 portrait;
+    margin-top: 2.8cm;
+    margin-bottom: 2.5cm;
+    margin-left: 2cm;
+    margin-right: 2cm;
+
+    @top-center {
+        content: element(header-logo);
+        vertical-align: bottom;
+        width: 100%;
+        margin: 0;
+        padding: 0;
+    }
+
+    @top-left { content: none; }
+    @top-right { content: none; }
+    @bottom-center { content: none; }
+
+    @bottom-left {
+        content: element(footer-image);
+        vertical-align: middle;
+    }
+
+    @bottom-right {
+        content: "Page " counter(page) " of " counter(pages);
+        font-family: 'Calibri', 'Arial', sans-serif;
+        font-size: 9pt;
+        color: #333333;
+        text-align: right;
+        vertical-align: middle;
+        padding-right: 5px;
+    }
+}
+
+@page cover {
+    size: A4;
+    margin: 0;
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
+}
+
+@page backcover {
+    size: A4;
+    margin: 0;
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-left { content: none; }
+    @bottom-center { content: none; }
+    @bottom-right { content: none; }
+}
+
+.page.cover {
+    page: cover;
+}
+
+.page.backcover {
+    page: backcover;
+}
+
+.page:not(.cover):not(.backcover) {
+    page: body;
+}
+
+body {
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 11pt;
+    line-height: 1.15;
+    color: #000000;
+    background-color: #f1f5f9;
+    margin: 0;
+    padding: 24px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    min-height: 100vh;
+    box-sizing: border-box;
+}
+
+.page {
+    width: 210mm;
+    min-height: 297mm;
+    padding: 2.54cm;
+    box-sizing: border-box;
+    background-color: #ffffff;
+    margin: 0 auto 32px auto;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 2px;
+    page-break-after: always;
+}
+
+.section-start,
+.finding-start {
+    page-break-before: always;
+}
+
+.page.cover {
+    page-break-before: avoid;
+}
+
+/* ======================
+   COVER PAGE LAYOUT (Full-bleed Background Image with Overlaid Text Boxes)
+   ====================== */
+
+.cover {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    max-height: 297mm;
+    padding: 0 !important;
+    margin: 0 auto 32px auto;
+    box-sizing: border-box;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: hidden;
+    page-break-before: avoid;
+    page-break-after: always;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 2px;
+}
+
+/* BLUE BOX: Client Name + Report Title (Upper-Left/Middle region) */
+.cover-blue-box {
+    position: absolute;
+    top: 33%;
+    left: 8%;
+    width: 46%;
+    color: #FFFFFF;
+    text-align: left;
+    z-index: 2;
+}
+
+.cover-client-name {
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 26pt;
+    font-weight: 700;
+    color: #FFFFFF;
+    margin-bottom: 10px;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.cover-report-title {
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 18pt;
+    font-weight: 400;
+    color: #F1F5F9;
+    line-height: 1.25;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+/* GREEN BOX: Metadata (Date / Project / Version) */
+.cover-green-box {
+    position: absolute;
+    top: 59.5%;
+    left: 55%;
+    width: 40%;
+    color: #FFFFFF;
+    text-align: left;
+    z-index: 2;
+}
+
+.cover-meta-item {
+    margin: 4px 0 !important;
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 13pt;
+    font-weight: 600;
+    color: #FFFFFF !important;
+    line-height: 1.35 !important;
+    text-align: left !important;
+    white-space: nowrap !important;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.backcover {
+    position: relative;
+    width: 210mm;
+    height: 297mm;
+    max-height: 297mm;
+    padding: 0 !important;
+    margin: 0 auto 32px auto;
+    box-sizing: border-box;
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    overflow: hidden;
+    page-break-before: always;
+    page-break-after: avoid;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-radius: 2px;
+}
+
+/* Table of Contents Styling */
+.toc-title {
+    text-align: center;
+    font-family: 'Arial', sans-serif;
+    font-size: 18pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 0.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.toc-container {
+    width: 100%;
+    font-family: 'Calibri', 'Arial', sans-serif;
+    font-size: 13pt;
+    color: #000000;
+    line-height: 1.25;
+}
+
+.toc-entry a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    width: 100%;
+    text-decoration: none;
+    color: inherit;
+}
+
+.toc-entry.level-1 {
+    font-weight: bold;
+    padding-left: 0;
+}
+
+.toc-entry.level-2 {
+    font-weight: normal;
+    padding-left: 1.5rem;
+}
+
+.toc-text {
+    background-color: #FFFFFF;
+    padding-right: 6px;
+    white-space: nowrap;
+}
+
+.toc-dots {
+    flex: 1;
+    border-bottom: 1px dotted #222222;
+    margin-left: 2px;
+    margin-right: 4px;
+    height: 0.9em;
+}
+
+.toc-page {
+    background-color: #FFFFFF;
+    padding-left: 4px;
+    font-weight: bold;
+    text-align: right;
+    min-width: 1.2rem;
+}
+
+/* Headings Hierarchy */
+h1 {
+    font-family: 'Arial', sans-serif;
+    font-size: 18pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 1.25rem;
+    margin-bottom: 0.6rem;
+    text-align: left;
+}
+
+h2 {
+    font-family: 'Arial', sans-serif;
+    font-size: 18pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 1.25rem;
+    margin-bottom: 0.6rem;
+    text-align: left;
+}
+
+h3 {
+    font-family: 'Arial', sans-serif;
+    font-size: 14pt;
+    font-weight: bold;
+    color: #000000;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    text-align: left;
+}
+
+p,
+.page p {
+    font-family: 'Aptos', 'Calibri', 'Arial', sans-serif;
+    font-size: 12pt;
+    line-height: 1.35;
+    color: #000000;
+    text-align: justify;
+    text-justify: inter-word;
+    margin-bottom: 0.75rem;
+}
+
+.highlight-fact {
+    font-weight: 700;
+    color: #000000;
+}
+
+/* 
+ * Severity Colors 
+ * NOTE: Color hex values must be kept in lockstep with
+ * SEVERITY_COLORS in backend/apps/render/charts.py.
+ */
+.sev-critical {
+    color: #C00000;
+    font-weight: bold;
+}
+
+.sev-high {
+    color: #FF0000;
+    font-weight: bold;
+}
+
+.sev-medium {
+    color: #FFC000;
+    font-weight: bold;
+}
+
+.sev-low {
+    color: #00B050;
+    font-weight: bold;
+}
+
+.sev-info {
+    color: #0070C0;
+    font-weight: bold;
+}
+
+.sev-bg-critical {
+    background-color: #C00000;
+    color: #FFFFFF;
+}
+
+.sev-bg-high {
+    background-color: #FF0000;
+    color: #FFFFFF;
+}
+
+.sev-bg-medium {
+    background-color: #FFC000;
+    color: #FFFFFF;
+}
+
+.sev-bg-low {
+    background-color: #00B050;
+    color: #FFFFFF;
+}
+
+.sev-bg-info {
+    background-color: #0070C0;
+    color: #FFFFFF;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 0.5rem;
+    margin-bottom: 1.5rem;
+    font-family: 'Aptos', 'Calibri', 'Arial', sans-serif;
+    font-size: 11pt;
+}
+
+table,
+th,
+td {
+    border: 1px solid #000000;
+}
+
+th,
+td {
+    padding: 6px 8px;
+    text-align: left;
+}
+
+th {
+    background-color: #C00000;
+    color: #FFFFFF;
+    font-weight: bold;
+    text-align: center;
+}
+
+.table-group-row,
+.table-group-row td {
+    background-color: #BBD4EC !important;
+    font-weight: bold;
+    color: #000000;
+    text-align: left;
+}
+
+/* Ensure severity background colors override the default th gray */
+th.sev-bg-critical,
+td.sev-bg-critical {
+    background-color: #C00000;
+    color: #FFFFFF;
+}
+
+th.sev-bg-high,
+td.sev-bg-high {
+    background-color: #FF0000;
+    color: #FFFFFF;
+}
+
+th.sev-bg-medium,
+td.sev-bg-medium {
+    background-color: #FFC000;
+    color: #FFFFFF;
+}
+
+th.sev-bg-low,
+td.sev-bg-low {
+    background-color: #00B050;
+    color: #FFFFFF;
+}
+
+th.sev-bg-info,
+td.sev-bg-info {
+    background-color: #0070C0;
+    color: #FFFFFF;
+}
+
+.finding-block {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+}
+
+.finding-card-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000000;
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    font-family: 'Aptos', 'Calibri', 'Arial', sans-serif;
+    font-size: 11pt;
+    page-break-inside: avoid;
+}
+
+.finding-card-table td.card-lbl {
+    background-color: #D9D9D9 !important;
+    font-weight: bold;
+    color: #000000;
+    width: 25%;
+    vertical-align: top;
+    padding: 6px 10px;
+    border: 1px solid #000000;
+}
+
+.finding-card-table td.card-val {
+    background-color: #FFFFFF !important;
+    color: #000000;
+    width: 75%;
+    vertical-align: top;
+    padding: 6px 10px;
+    border: 1px solid #000000;
+    text-align: justify;
+    text-justify: inter-word;
+}
+
+.poc-label {
+    color: #C00000 !important;
+    font-size: 12pt;
+    font-weight: bold;
+    margin-top: 1rem;
+    margin-bottom: 0.5rem;
+    font-family: 'Aptos', 'Calibri', 'Arial', sans-serif;
+}
+
+.screenshot-block {
+    margin-top: 1rem;
+    page-break-inside: avoid;
+}
+
+.screenshot-block img {
+    max-width: 15cm;
+    height: auto;
+    display: block;
+    margin: 0.5cm auto;
+}
+
+.screenshot-caption {
+    font-size: 9pt;
+    font-style: italic;
+    text-align: justify;
+    text-justify: inter-word;
+    color: #333333;
+}
+
+.chart-placeholder,
+.severity-chart {
+    width: 14cm;
+    height: auto;
+    display: block;
+    margin: 1rem auto;
+    object-fit: contain;
+}
+
+/* Page 9 Report Card Table */
+.report-card-table {
+    width: 100%;
+    border-collapse: collapse;
+    border: 1px solid #000000;
+    margin-top: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.report-card-table td {
+    width: 20%;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.card-num-critical {
+    background-color: #C00000;
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+    padding: 18px 0;
+    border: 1px solid #000000;
+}
+
+.card-num-high {
+    background-color: #FF0000;
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+    padding: 18px 0;
+    border: 1px solid #000000;
+}
+
+.card-num-medium {
+    background-color: #FFC000;
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+    padding: 18px 0;
+    border: 1px solid #000000;
+}
+
+.card-num-low {
+    background-color: #00B050;
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+    padding: 18px 0;
+    border: 1px solid #000000;
+}
+
+.card-num-info {
+    background-color: #0070C0;
+    color: #FFFFFF;
+    font-size: 22pt;
+    font-weight: bold;
+    padding: 18px 0;
+    border: 1px solid #000000;
+}
+
+.card-lbl-critical {
+    background-color: #FFFFFF;
+    color: #C00000;
+    font-size: 12pt;
+    font-weight: normal;
+    padding: 8px 0;
+    border: 1px solid #000000;
+}
+
+.card-lbl-high {
+    background-color: #FFFFFF;
+    color: #FF0000;
+    font-size: 12pt;
+    font-weight: normal;
+    padding: 8px 0;
+    border: 1px solid #000000;
+}
+
+.card-lbl-medium {
+    background-color: #FFFFFF;
+    color: #D99B00;
+    font-size: 12pt;
+    font-weight: normal;
+    padding: 8px 0;
+    border: 1px solid #000000;
+}
+
+.card-lbl-low {
+    background-color: #FFFFFF;
+    color: #00B050;
+    font-size: 12pt;
+    font-weight: normal;
+    padding: 8px 0;
+    border: 1px solid #000000;
+}
+
+.card-lbl-info {
+    background-color: #FFFFFF;
+    color: #0070C0;
+    font-size: 12pt;
+    font-weight: normal;
+    padding: 8px 0;
+    border: 1px solid #000000;
+}
+
+.chart-card-container {
+    border: 1px solid #B0C4DE;
+    padding: 15px 10px;
+    margin-top: 1.5rem;
+    background-color: #FFFFFF;
+    text-align: center;
+}
+
+.chart-card-container img.severity-chart {
+    width: 100%;
+    max-width: 16cm;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+.phases-list,
+.bold-bullets {
+    margin: 0.5rem 0 1rem 1.5rem;
+    padding: 0;
+    font-family: 'Aptos', 'Calibri', 'Arial', sans-serif;
+    font-size: 12pt;
+    line-height: 1.4;
+    color: #000000;
+}
+
+.phases-list li {
+    margin-bottom: 0.4rem;
+    text-align: left;
+}
+
+.bold-bullets li {
+    font-weight: bold;
+    margin-bottom: 0.4rem;
+    text-align: left;
+}
+
+.methodology-placeholder {
+    margin-top: 1rem;
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.methodology-placeholder img {
+    max-width: 12cm;
+    max-height: 6.5cm;
+    height: auto;
+    display: block;
+    margin: 0 auto;
+    object-fit: contain;
+}
+
+.page .finding-block {
+    margin-bottom: 0;
+    padding-bottom: 0;
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    #header-logo,
+    #header-title {
+        display: none !important;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    body {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: block !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .cover {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: space-between !important;
+        align-items: stretch !important;
+        padding: 2.5cm 2cm 1.5cm 2cm !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .backcover {
+        width: 210mm !important;
+        height: 297mm !important;
+        min-height: 297mm !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        padding: 0 !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .section-start:not(.cover),
+    .finding-start {
+        page-break-before: always !important;
+        break-before: page !important;
+    }
+
+    .page:not(.cover):not(.backcover) {
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 0.4cm 0 !important;
+        box-sizing: border-box !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+        page-break-after: always !important;
+        break-after: page !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    .screenshot-block {
+        margin-top: 0.8cm !important;
+        margin-bottom: 0.5cm !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+    }
+
+    .screenshot-block img {
+        max-height: 12cm !important;
+        max-width: 15cm !important;
+        height: auto;
+        display: block;
+        margin: 0.5cm auto;
+        object-fit: contain;
+    }
+}

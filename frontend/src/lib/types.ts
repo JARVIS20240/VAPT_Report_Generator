@@ -62,6 +62,8 @@ export interface ReportRecord {
 
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 
+export type FindingStatus = "open" | "confirmed" | "remediated" | "risk_accepted" | "false_positive";
+
 export interface FindingScreenshotRecord {
   id: number;
   finding: number;
@@ -78,6 +80,7 @@ export interface FindingRecord {
   report: number;
   serial_no: number;
   name: string;
+  status: FindingStatus;
   severity: Severity;
   severity_override: Severity | "";
   severity_derived: Severity;
@@ -104,6 +107,7 @@ export interface FindingRecord {
 
 export interface FindingWritePayload {
   name: string;
+  status?: FindingStatus;
   severity_override?: Severity | "";
   vuln_path_port_url?: string;
   vuln_parameter?: string;
@@ -119,4 +123,13 @@ export interface FindingWritePayload {
   cvss_environmental?: string | null;
   epss_score?: string | null;
   epss_percentile?: string | null;
+}
+
+export interface SharedReportContextRecord {
+  vulnerable_location: string;
+  key_observations: string;
+  draft_key_observations: string | null;
+  manpower: Array<{ name: string; role: string }>;
+  standards: Array<{ standard: string; version: string; applicability: string }>;
+  tools: Array<{ tool: string; version: string; purpose: string }>;
 }

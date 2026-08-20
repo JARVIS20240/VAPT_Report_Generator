@@ -23,8 +23,8 @@ def _snapshot(instance, fields: frozenset[str]) -> dict[str, Any]:
             field = meta.get_field(name)
         except Exception:
             field = None
-        # FKs → store the underlying _id so we don't pull the related row.
-        if field is not None and field.is_relation and field.many_to_one:
+        # FKs & OneToOne → store the underlying _id so we don't pull the related row.
+        if field is not None and field.is_relation and (field.many_to_one or field.one_to_one):
             snap[name] = getattr(instance, field.attname, None)
             continue
         try:
