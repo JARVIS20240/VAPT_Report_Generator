@@ -142,4 +142,3 @@ Sub-criteria:
 - `VAPT_plan.pdf` § *Critical files to create* — `templates/default/certin_olpst.docx`.
 - `ElentraNode CERT-IN OLPST Report 2026.pdf` — visual gold standard.
 - See [INDEX.md](INDEX.md).
-
