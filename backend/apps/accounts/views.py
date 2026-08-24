@@ -57,12 +57,21 @@ class UserViewSet(viewsets.ModelViewSet):
         return UserSerializer
 
     def destroy(self, request, *args, **kwargs):
-        """Soft-delete: set is_active=False instead of removing the row.
-        Keeps audit-log foreign keys intact."""
+        """Admin-only user deletion. Hard deletes if unreferenced, or deactivates if referenced by reports."""
         instance = self.get_object()
-        instance.is_active = False
-        instance.save(update_fields=["is_active"])
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        if instance.id == request.user.id:
+            return Response(
+                {"detail": "You cannot delete your own account."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            instance.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        except Exception:
+            # Fallback to soft-deactivation if protected by foreign key constraints (e.g. submitted reports)
+            instance.is_active = False
+            instance.save(update_fields=["is_active"])
+            return Response(status=status.HTTP_204_NO_CONTENT)
 
     @action(detail=True, methods=["post"], url_path="disable")
     def disable(self, request, pk=None):

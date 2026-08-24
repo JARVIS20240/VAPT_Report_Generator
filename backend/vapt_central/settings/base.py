@@ -197,3 +197,9 @@ NVD_API_KEY = env("NVD_API_KEY", default=None)
 NVD_BASE_URL = env("NVD_BASE_URL", default="https://services.nvd.nist.gov/rest/json/cves/2.0")
 EPSS_BASE_URL = env("EPSS_BASE_URL", default="https://api.first.org/data/v1/epss")
 
+# ---------------------------------------------------------------------------
+# Operations & Dashboard (Phase 8)
+# ---------------------------------------------------------------------------
+OVERDUE_THRESHOLD_DAYS = env.int("OVERDUE_THRESHOLD_DAYS", default=7)
+
+

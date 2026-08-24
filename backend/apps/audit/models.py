@@ -40,8 +40,8 @@ class AuditLog(models.Model):
     class Meta:
         ordering = ("-ts",)
         indexes = [
-            models.Index(fields=["object_type", "object_id"]),
-            models.Index(fields=["actor", "-ts"]),
+            models.Index(fields=["actor", "ts"]),
+            models.Index(fields=["object_type", "ts"]),
         ]
 
     def __str__(self) -> str:

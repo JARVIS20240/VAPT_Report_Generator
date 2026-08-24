@@ -52,16 +52,38 @@ class UserCreateSerializer(serializers.ModelSerializer):
 
 
 class UserUpdateSerializer(serializers.ModelSerializer):
-    """PATCH /api/users/{id} — admins change role / active state / names."""
+    """PATCH /api/users/{id} — admins change role / active state / names / email / password."""
+
+    password = serializers.CharField(
+        write_only=True, required=False, allow_blank=True, min_length=10, max_length=128
+    )
 
     class Meta:
         model = User
-        fields = ("first_name", "last_name", "role", "is_active")
+        fields = ("email", "first_name", "last_name", "role", "is_active", "password")
 
     def validate_role(self, value: str) -> str:
         if value not in Role.values:
             raise serializers.ValidationError(f"Invalid role; must be one of {Role.values}.")
         return value
+
+    def validate_email(self, value: str) -> str:
+        value = value.strip().lower()
+        qs = User.objects.filter(email__iexact=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("A user with this email address already exists.")
+        return value
+
+    def update(self, instance: User, validated_data: dict) -> User:
+        password = validated_data.pop("password", None)
+        for attr, val in validated_data.items():
+            setattr(instance, attr, val)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
 
 
 class LoginSerializer(TokenObtainPairSerializer):
