@@ -8,7 +8,7 @@ export default function AppShell() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 pb-20">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-3">
           <Link to="/" className="text-sm font-semibold text-slate-900">
@@ -39,17 +39,30 @@ export default function AppShell() {
               Clients
             </NavLink>
             {user?.role === "admin" && (
-              <NavLink
-                to="/admin/users"
-                className={({ isActive }) =>
-                  cn(
-                    "text-slate-600 hover:text-slate-900",
-                    isActive && "font-medium text-slate-900",
-                  )
-                }
-              >
-                Users
-              </NavLink>
+              <>
+                <NavLink
+                  to="/admin/users"
+                  className={({ isActive }) =>
+                    cn(
+                      "text-slate-600 hover:text-slate-900",
+                      isActive && "font-medium text-slate-900",
+                    )
+                  }
+                >
+                  Users
+                </NavLink>
+                <NavLink
+                  to="/admin/audit"
+                  className={({ isActive }) =>
+                    cn(
+                      "text-slate-600 hover:text-slate-900",
+                      isActive && "font-medium text-slate-900",
+                    )
+                  }
+                >
+                  Audit
+                </NavLink>
+              </>
             )}
             {user && (
               <>

@@ -133,3 +133,99 @@ export interface SharedReportContextRecord {
   standards: Array<{ standard: string; version: string; applicability: string }>;
   tools: Array<{ tool: string; version: string; purpose: string }>;
 }
+
+// ---------------------------------------------------------------------------
+// Phase 8 Dashboard Types
+// ---------------------------------------------------------------------------
+
+export interface SeverityDistribution {
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  info: number;
+}
+
+export interface MyProjectSummary {
+  id: number;
+  name: string;
+  client_name: string;
+}
+
+export interface MyOpenReportSummary {
+  id: number;
+  title: string;
+  report_code: string;
+  status: string;
+  project_name: string;
+  test_end: string | null;
+}
+
+export interface RecentActivityItem {
+  action: string;
+  object_type: string;
+  object_repr: string;
+  ts: string;
+  actor_name: string;
+}
+
+export interface DashboardMeData {
+  my_projects: MyProjectSummary[];
+  my_open_reports: MyOpenReportSummary[];
+  severity_distribution: SeverityDistribution;
+  recent_activity: RecentActivityItem[];
+}
+
+export interface AnalystWorkloadItem {
+  analyst_id: number;
+  analyst_name: string;
+  open_reports: number;
+  final_reports: number;
+  total_reports: number;
+}
+
+export interface OverdueReportItem {
+  id: number;
+  title: string;
+  report_code: string;
+  project_name: string;
+  test_end: string;
+  days_overdue: number;
+}
+
+export interface ToolWideStats {
+  total_clients: number;
+  total_projects: number;
+  total_reports: number;
+  total_findings: number;
+  severity_distribution: SeverityDistribution;
+}
+
+export interface DashboardTeamData {
+  scope: "lead" | "admin";
+  team_workload: AnalystWorkloadItem[];
+  overdue_reports: OverdueReportItem[];
+  tool_wide_stats?: ToolWideStats;
+}
+
+export interface AuditLogEntry {
+  id: number;
+  actor_id: number | null;
+  actor_name: string;
+  action: "create" | "update" | "delete" | string;
+  object_type: string;
+  object_id: string;
+  object_repr: string;
+  before: Record<string, any> | null;
+  after: Record<string, any> | null;
+  ts: string;
+}
+
+export interface PaginatedAuditLogResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AuditLogEntry[];
+}
+
+

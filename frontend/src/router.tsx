@@ -1,10 +1,11 @@
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
-import App from "./App";
+import Dashboard from "./pages/Dashboard";
 import AppShell from "./components/AppShell";
 import { ProtectedRoute, RoleGate } from "./lib/auth";
 import LoginPage from "./pages/Login";
 import AdminUsersPage from "./pages/Admin/Users";
+import AdminAuditPage from "./pages/Admin/Audit";
 import ClientsListPage from "./pages/Clients";
 import ClientDetailPage from "./pages/Clients/Detail";
 import ProjectDetailPage from "./pages/Projects/Detail";
@@ -27,7 +28,7 @@ export const router = createBrowserRouter([
       </ProtectedRoute>
     ),
     children: [
-      { path: "/", element: <App /> },
+      { path: "/", element: <Dashboard /> },
       { path: "/clients", element: <ClientsListPage /> },
       { path: "/clients/:id", element: <ClientDetailPage /> },
       { path: "/projects/:id", element: <ProjectDetailPage /> },
@@ -49,6 +50,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGate roles={["admin"]}>
             <AdminUsersPage />
+          </RoleGate>
+        ),
+      },
+      {
+        path: "/admin/audit",
+        element: (
+          <RoleGate roles={["admin"]}>
+            <AdminAuditPage />
           </RoleGate>
         ),
       },
