@@ -202,4 +202,23 @@ EPSS_BASE_URL = env("EPSS_BASE_URL", default="https://api.first.org/data/v1/epss
 # ---------------------------------------------------------------------------
 OVERDUE_THRESHOLD_DAYS = env.int("OVERDUE_THRESHOLD_DAYS", default=7)
 
+# ---------------------------------------------------------------------------
+# AI Assist Layer (Phase 9)
+# ---------------------------------------------------------------------------
+AI_RATE_LIMIT_PER_HOUR = env.int("AI_RATE_LIMIT_PER_HOUR", default=20)
+HF_TOKEN = env("HF_TOKEN", default=None)
+GEMINI_API_KEY = env("GEMINI_API_KEY", default=None)
+GEMINI_MODEL = env("GEMINI_MODEL", default="gemini-3.5-flash")
+GROQ_API_KEY = env("GROQ_API_KEY", default=None)
+GROQ_MODEL = env("GROQ_MODEL", default="qwen/qwen3.8-27b")
+AI_PROVIDER = env("AI_PROVIDER", default="fallback")
+
+# ---------------------------------------------------------------------------
+# OCR / Tesseract Configuration (Phase 9.5)
+# ---------------------------------------------------------------------------
+# Optional explicit path to the Tesseract OCR executable (e.g. C:\Program Files\Tesseract-OCR\tesseract.exe
+# on Windows or /usr/bin/tesseract on Linux). If empty or not set, system PATH discovery is used.
+TESSERACT_CMD = env("TESSERACT_CMD", default="")
+
+
 

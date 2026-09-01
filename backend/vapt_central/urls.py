@@ -22,6 +22,7 @@ urlpatterns = [
     path("api/", include("apps.enrichment.urls")),
     path("api/", include("apps.dashboard.urls")),
     path("api/", include("apps.audit.urls")),
+    path("api/", include("apps.ai.urls")),
 ]
 
 if settings.DEBUG:

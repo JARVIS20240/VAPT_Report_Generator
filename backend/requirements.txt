@@ -1,4 +1,4 @@
-﻿# Core web stack
+# Core web stack
 Django>=5.1,<6.0
 djangorestframework>=3.15
 djangorestframework-simplejwt>=5.3
@@ -18,8 +18,10 @@ django-celery-results>=2.5
 gunicorn>=23.0
 honcho>=2.0
 
-# Image handling (Client.logo)
+# Image handling (Client.logo) & OCR (Phase 9.5)
 Pillow>=11.0
+pytesseract>=0.3.13
+opencv-python-headless>=4.10
 
 # CVSS v3.1 scoring (FIRST.org-aligned)
 cvss>=3.4
