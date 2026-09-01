@@ -62,6 +62,17 @@ export default function AppShell() {
                 >
                   Audit
                 </NavLink>
+                <NavLink
+                  to="/admin/ai-calls"
+                  className={({ isActive }) =>
+                    cn(
+                      "text-slate-600 hover:text-slate-900",
+                      isActive && "font-medium text-slate-900",
+                    )
+                  }
+                >
+                  AI Calls
+                </NavLink>
               </>
             )}
             {user && (

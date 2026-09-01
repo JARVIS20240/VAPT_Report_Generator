@@ -1,8 +1,15 @@
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from "react-router-dom";
 
 import { FindingForm } from "@/components/FindingForm";
 import { api } from "@/lib/api";
+import {
+  mapFindingDraftToFormValues,
+  attachFindingScreenshots,
+  type FindingDraft,
+} from "@/lib/ai";
+import { useNotification } from "@/lib/notifications";
 import type { FindingRecord, FindingWritePayload, ReportRecord, SharedReportContextRecord } from "@/lib/types";
 
 type ReportContext = { report: ReportRecord };
@@ -12,7 +19,19 @@ export default function FindingNewPage() {
   const reportId = id!;
   const { report } = useOutletContext<ReportContext>();
   const navigate = useNavigate();
+  const location = useLocation();
   const qc = useQueryClient();
+  const { notify } = useNotification();
+
+  const [isAttaching, setIsAttaching] = useState(false);
+
+  const aiDraft = location.state?.aiDraft as FindingDraft | undefined;
+  const aiScreenshots = (location.state?.aiScreenshots as File[] | undefined) || [];
+
+  const initialValues = useMemo(
+    () => (aiDraft ? mapFindingDraftToFormValues(aiDraft) : undefined),
+    [aiDraft],
+  );
 
   const { data: context } = useQuery({
     queryKey: ["report-context", reportId],
@@ -30,11 +49,42 @@ export default function FindingNewPage() {
       );
       return data;
     },
-    onSuccess: (created) => {
+  });
+
+  const handleSubmit = async (payload: FindingWritePayload, screenshots?: File[]) => {
+    if (isAttaching || createMut.isPending) return;
+
+    try {
+      const created = await createMut.mutateAsync(payload);
+
+      // Attach evidence screenshots sequentially if present
+      if (screenshots && screenshots.length > 0) {
+        setIsAttaching(true);
+        const { attachedCount, failedCount } = await attachFindingScreenshots(
+          Number(reportId),
+          created.id,
+          screenshots,
+        );
+
+        if (failedCount > 0) {
+          notify({
+            type: "error",
+            message: `Finding created, but ${failedCount} evidence screenshot${failedCount === 1 ? "" : "s"} could not be attached.`,
+          });
+        } else if (attachedCount > 0) {
+          notify({
+            type: "success",
+            message: `Finding created with ${attachedCount} evidence screenshot${attachedCount === 1 ? "" : "s"}.`,
+          });
+        }
+      }
+
       qc.invalidateQueries({ queryKey: ["findings", reportId] });
       navigate(`../${created.id}`, { relative: "path" });
-    },
-  });
+    } finally {
+      setIsAttaching(false);
+    }
+  };
 
   if (report.is_locked) {
     return (
@@ -53,10 +103,13 @@ export default function FindingNewPage() {
         </Link>
       </div>
       <FindingForm
-        submitting={createMut.isPending}
+        initial={initialValues}
+        isAiDraft={Boolean(aiDraft)}
+        aiScreenshots={aiScreenshots}
+        submitting={createMut.isPending || isAttaching}
         error={createMut.error}
         submitLabel="Create finding"
-        onSubmit={(payload) => createMut.mutateAsync(payload)}
+        onSubmit={handleSubmit}
         vulnerableLocation={context?.vulnerable_location}
       />
     </section>

@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from "react";
-import { Trash2 } from "lucide-react";
+import { Loader2, Sparkles, Trash2 } from "lucide-react";
 import { DeleteModal } from "@/components/DeleteModal";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AxiosError } from "axios";
@@ -21,6 +21,7 @@ import { CSS } from "@dnd-kit/utilities";
 
 import { useNotification } from "@/lib/notifications";
 import { api } from "@/lib/api";
+import { formatCaptionErrorMessage, generateImageCaption } from "@/lib/ai";
 import type { FindingRecord, FindingScreenshotRecord } from "@/lib/types";
 
 interface Props {
@@ -197,6 +198,8 @@ export function ScreenshotUploader({
                 <SortableThumb
                   key={s.id}
                   shot={s}
+                  reportId={reportId}
+                  findingId={findingId}
                   disabled={disabled}
                   onCaptionChange={(caption) => captionMut.mutate({ id: s.id, caption })}
                   onDelete={() => setDeleteTarget(s.id)}
@@ -223,18 +226,60 @@ export function ScreenshotUploader({
 
 function SortableThumb({
   shot,
+  reportId,
+  findingId,
   disabled,
   onCaptionChange,
   onDelete,
 }: {
   shot: FindingScreenshotRecord;
+  reportId: number;
+  findingId: number;
   disabled: boolean;
   onCaptionChange: (caption: string) => void;
   onDelete: () => void;
 }) {
   const sortable = useSortable({ id: shot.id, disabled });
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = sortable;
+  const { notify } = useNotification();
   const [caption, setCaption] = useState(shot.caption);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false);
+
+  async function handleGenerateCaption() {
+    if (caption.trim() && !showOverwriteConfirm) {
+      setShowOverwriteConfirm(true);
+      return;
+    }
+    setShowOverwriteConfirm(false);
+
+    if (!shot.image_url) {
+      notify({ type: "error", message: "Screenshot image is not available." });
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      const res = await fetch(shot.image_url);
+      if (!res.ok) {
+        throw new Error("Failed to load screenshot image.");
+      }
+      const blob = await res.blob();
+      const result = await generateImageCaption(blob, {
+        reportId,
+        findingId,
+        screenshotId: shot.id,
+      });
+
+      setCaption(result.caption);
+      onCaptionChange(result.caption);
+      notify({ type: "success", message: "AI caption generated successfully." });
+    } catch (err) {
+      notify({ type: "error", message: formatCaptionErrorMessage(err) });
+    } finally {
+      setIsGenerating(false);
+    }
+  }
 
   return (
     <li
@@ -268,15 +313,61 @@ function SortableThumb({
           />
         </a>
       )}
-      <input
+
+      <textarea
+        rows={3}
         value={caption}
         onChange={(e) => setCaption(e.target.value)}
         onBlur={() => caption !== shot.caption && onCaptionChange(caption)}
-        placeholder="Caption…"
+        placeholder="Evidence caption (concise, factual)..."
+        maxLength={300}
         disabled={disabled}
-        className="mt-3 w-full rounded-md border border-slate-300 px-2 py-1 text-sm"
+        className="mt-3 w-full resize-none rounded-md border border-slate-300 px-2.5 py-1.5 text-xs text-slate-800 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 disabled:opacity-50"
       />
-      <div className="mt-2 flex justify-end">
+
+      {showOverwriteConfirm && (
+        <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-800">
+          <p className="font-medium">Replace existing caption with AI-generated caption?</p>
+          <div className="mt-1.5 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleGenerateCaption}
+              className="rounded bg-amber-600 px-2 py-0.5 text-xs font-medium text-white hover:bg-amber-700"
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowOverwriteConfirm(false)}
+              className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs text-slate-700 hover:bg-slate-50"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-2 flex items-center justify-between">
+        <button
+          type="button"
+          onClick={handleGenerateCaption}
+          disabled={disabled || isGenerating}
+          className="inline-flex items-center gap-1.5 rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+          title="Generate concise AI evidence caption"
+        >
+          {isGenerating ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>Generating…</span>
+            </>
+          ) : (
+            <>
+              <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+              <span>AI Generate Caption</span>
+            </>
+          )}
+        </button>
+
         <button
           type="button"
           title="Delete screenshot"

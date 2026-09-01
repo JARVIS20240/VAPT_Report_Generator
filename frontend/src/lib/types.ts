@@ -228,4 +228,41 @@ export interface PaginatedAuditLogResponse {
   results: AuditLogEntry[];
 }
 
+// ---------------------------------------------------------------------------
+// Phase 9 AI Assist Types
+// ---------------------------------------------------------------------------
+
+export interface AICallRecord {
+  id: number;
+  actor: number;
+  actor_email: string;
+  actor_name: string;
+  feature: "recommendations" | "polish_description" | "executive_summary" | string;
+  provider: string;
+  model: string;
+  prompt_version: string;
+  finding: number | null;
+  finding_serial: number | null;
+  report: number | null;
+  report_code: string | null;
+  input_hash: string;
+  input_redacted: string;
+  output: string;
+  accepted: boolean | null;
+  succeeded: boolean;
+  error_message: string | null;
+  tokens_in: number | null;
+  tokens_out: number | null;
+  latency_ms: number | null;
+  ts: string;
+}
+
+export interface PaginatedAICallResponse {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: AICallRecord[];
+}
+
+
 

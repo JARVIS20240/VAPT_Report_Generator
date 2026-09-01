@@ -1,6 +1,7 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useOutletContext, useParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom";
+import { Sparkles } from "lucide-react";
 import {
   DndContext,
   PointerSensor,
@@ -18,6 +19,7 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 
 import { SeverityBadge } from "@/components/SeverityBadge";
+import { AIFindingWizard } from "@/components/AIFindingWizard";
 import { api } from "@/lib/api";
 import type { FindingRecord, ReportRecord } from "@/lib/types";
 
@@ -32,6 +34,7 @@ export default function FindingsListPage() {
   const { id } = useParams<{ id: string }>();
   const reportId = id!;
   const { report } = useOutletContext<ReportContext>();
+  const navigate = useNavigate();
   const qc = useQueryClient();
 
   const { data: findings = [], isLoading } = useQuery({
@@ -84,6 +87,7 @@ export default function FindingsListPage() {
   }
 
   const locked = report.is_locked;
+  const [wizardOpen, setWizardOpen] = useState(false);
 
   return (
     <section className="space-y-4">
@@ -94,14 +98,34 @@ export default function FindingsListPage() {
             : `${findings.length} finding${findings.length === 1 ? "" : "s"} — drag to reorder.`}
         </p>
         {!locked && (
-          <Link
-            to="new"
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-          >
-            New finding
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setWizardOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-purple-300 bg-purple-50 px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-100 transition-colors shadow-2xs cursor-pointer"
+            >
+              <Sparkles className="h-4 w-4 text-purple-600" />
+              <span>AI Finding Wizard</span>
+            </button>
+            <Link
+              to="new"
+              className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            >
+              New finding
+            </Link>
+          </div>
         )}
       </div>
+
+      <AIFindingWizard
+        reportId={Number(reportId)}
+        isOpen={wizardOpen}
+        onClose={() => setWizardOpen(false)}
+        onUseDraft={(draft, screenshots) => {
+          setWizardOpen(false);
+          navigate("new", { state: { aiDraft: draft, aiScreenshots: screenshots } });
+        }}
+      />
 
       {isLoading ? (
         <p className="text-sm text-slate-500">Loading…</p>

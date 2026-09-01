@@ -11,6 +11,7 @@ import { ManpowerTable } from "./ManpowerTable";
 import { StandardsTable } from "./StandardsTable";
 import { ToolsTable } from "./ToolsTable";
 import { KeyObservations } from "./KeyObservations";
+import { AIAssist } from "@/components/AIAssist";
 
 export default function ContextTab() {
   const { report } = useOutletContext<{ report: ReportRecord }>();
@@ -123,19 +124,19 @@ export default function ContextTab() {
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Executive Summary (Key Observations)</h2>
             <p className="text-sm text-slate-500">High-level summary of the engagement findings.</p>
           </div>
-          <button
-            type="button"
-            disabled
-            className="rounded-md border border-slate-300 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-400 cursor-not-allowed"
-            title="Lands in Phase 9"
-          >
-            Generate Executive Summary
-          </button>
+          <AIAssist
+            feature="executive-summary"
+            reportId={report.id}
+            onKeep={(generatedSummary) => {
+              handleUpdate("key_observations", generatedSummary);
+            }}
+            disabled={report.is_locked}
+          />
         </div>
         <KeyObservations
           reportId={report.id}

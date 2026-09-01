@@ -6,6 +6,7 @@ import { ProtectedRoute, RoleGate } from "./lib/auth";
 import LoginPage from "./pages/Login";
 import AdminUsersPage from "./pages/Admin/Users";
 import AdminAuditPage from "./pages/Admin/Audit";
+import AdminAICallsPage from "./pages/Admin/AICalls";
 import ClientsListPage from "./pages/Clients";
 import ClientDetailPage from "./pages/Clients/Detail";
 import ProjectDetailPage from "./pages/Projects/Detail";
@@ -58,6 +59,14 @@ export const router = createBrowserRouter([
         element: (
           <RoleGate roles={["admin"]}>
             <AdminAuditPage />
+          </RoleGate>
+        ),
+      },
+      {
+        path: "/admin/ai-calls",
+        element: (
+          <RoleGate roles={["admin"]}>
+            <AdminAICallsPage />
           </RoleGate>
         ),
       },

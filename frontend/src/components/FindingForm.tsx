@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, useRef, type FormEvent } from "react";
 import { AxiosError } from "axios";
 import { useBlocker } from "react-router-dom";
+import { Sparkles } from "lucide-react";
 
 import { SeverityBadge } from "@/components/SeverityBadge";
 import { useNotification } from "@/lib/notifications";
@@ -11,6 +12,7 @@ import type {
   FindingStatus,
 } from "@/lib/types";
 import { CvssCalculator } from "@/components/CvssCalculator";
+import { AIAssist } from "@/components/AIAssist";
 
 import {
   fetchCveEnrichment,
@@ -19,10 +21,12 @@ import {
   type FormFields,
 } from "./FindingForm/enrichment";
 
-type SubmitFn = (payload: FindingWritePayload) => Promise<unknown>;
+type SubmitFn = (payload: FindingWritePayload, screenshots?: File[]) => Promise<unknown>;
 
 interface FindingFormProps {
-  initial?: FindingRecord;
+  initial?: FindingRecord | Partial<FindingRecord>;
+  isAiDraft?: boolean;
+  aiScreenshots?: File[];
   submitting: boolean;
   error: unknown;
   disabled?: boolean;
@@ -61,6 +65,8 @@ function deriveSeverity(score: string | null): Severity {
 
 export function FindingForm({
   initial,
+  isAiDraft = false,
+  aiScreenshots,
   submitting,
   error,
   disabled = false,
@@ -80,11 +86,29 @@ export function FindingForm({
   const [referencesText, setReferencesText] = useState(initial?.references_text ?? "");
   const [observations, setObservations] = useState(initial?.additional_observations ?? "");
   const [cveId, setCveId] = useState(initial?.cve_id ?? "");
-  const [cwes, setCwes] = useState(initial?.cwe_ids?.join(", ") ?? "");
+  const [cwes, setCwes] = useState(
+    initial?.cwe_ids
+      ? Array.isArray(initial.cwe_ids)
+        ? initial.cwe_ids.join(", ")
+        : String(initial.cwe_ids)
+      : "",
+  );
   const [cvssVector, setCvssVector] = useState(initial?.cvss_vector ?? "");
-  const [cvssBase, setCvssBase] = useState(initial?.cvss_base ?? "");
-  const [cvssTemporal, setCvssTemporal] = useState(initial?.cvss_temporal ?? "");
-  const [cvssEnv, setCvssEnv] = useState(initial?.cvss_environmental ?? "");
+  const [cvssBase, setCvssBase] = useState(
+    initial?.cvss_base !== null && initial?.cvss_base !== undefined
+      ? String(initial.cvss_base)
+      : "",
+  );
+  const [cvssTemporal, setCvssTemporal] = useState(
+    initial?.cvss_temporal !== null && initial?.cvss_temporal !== undefined
+      ? String(initial.cvss_temporal)
+      : "",
+  );
+  const [cvssEnv, setCvssEnv] = useState(
+    initial?.cvss_environmental !== null && initial?.cvss_environmental !== undefined
+      ? String(initial.cvss_environmental)
+      : "",
+  );
   const [epssScore, setEpssScore] = useState(initial?.epss_score ?? "");
   const [epssPercentile, setEpssPercentile] = useState(initial?.epss_percentile ?? "");
 
@@ -122,11 +146,24 @@ export function FindingForm({
     referencesText: initial?.references_text ?? "",
     observations: initial?.additional_observations ?? "",
     cveId: initial?.cve_id ?? "",
-    cwes: initial?.cwe_ids?.join(", ") ?? "",
+    cwes: initial?.cwe_ids
+      ? Array.isArray(initial.cwe_ids)
+        ? initial.cwe_ids.join(", ")
+        : String(initial.cwe_ids)
+      : "",
     cvssVector: initial?.cvss_vector ?? "",
-    cvssBase: initial?.cvss_base ?? "",
-    cvssTemporal: initial?.cvss_temporal ?? "",
-    cvssEnv: initial?.cvss_environmental ?? "",
+    cvssBase:
+      initial?.cvss_base !== null && initial?.cvss_base !== undefined
+        ? String(initial.cvss_base)
+        : "",
+    cvssTemporal:
+      initial?.cvss_temporal !== null && initial?.cvss_temporal !== undefined
+        ? String(initial.cvss_temporal)
+        : "",
+    cvssEnv:
+      initial?.cvss_environmental !== null && initial?.cvss_environmental !== undefined
+        ? String(initial.cvss_environmental)
+        : "",
     epssScore: initial?.epss_score ?? "",
     epssPercentile: initial?.epss_percentile ?? "",
   }));
@@ -138,27 +175,58 @@ export function FindingForm({
     isInitialSyncRef.current = false;
   });
 
-  // Re-sync state when `initial` changes (e.g. switching findings).
+  // Re-sync state when `initial` changes (e.g. switching findings or importing draft).
   useEffect(() => {
     if (!initial) return;
     isInitialSyncRef.current = true;
-    setName(initial.name);
-    setStatus(initial.status);
-    setSeverityOverride(initial.severity_override);
-    setPath(initial.vuln_path_port_url);
-    setParameter(initial.vuln_parameter);
-    setDescription(initial.description);
-    setRecommendations(initial.recommendations);
-    setReferencesText(initial.references_text);
-    setObservations(initial.additional_observations);
-    setCveId(initial.cve_id);
-    setCwes(initial.cwe_ids.join(", "));
-    setCvssVector(initial.cvss_vector);
-    setCvssBase(initial.cvss_base ?? "");
-    setCvssTemporal(initial.cvss_temporal ?? "");
-    setCvssEnv(initial.cvss_environmental ?? "");
-    setEpssScore(initial.epss_score ?? "");
-    setEpssPercentile(initial.epss_percentile ?? "");
+    const initialName = initial.name ?? "";
+    const initialStatus = initial.status ?? "open";
+    const initialSeverityOverride = initial.severity_override ?? "";
+    const initialPath = initial.vuln_path_port_url ?? "";
+    const initialParameter = initial.vuln_parameter ?? "";
+    const initialDescription = initial.description ?? "";
+    const initialRecommendations = initial.recommendations ?? "";
+    const initialReferencesText = initial.references_text ?? "";
+    const initialObservations = initial.additional_observations ?? "";
+    const initialCveId = initial.cve_id ?? "";
+    const initialCwes = initial.cwe_ids
+      ? Array.isArray(initial.cwe_ids)
+        ? initial.cwe_ids.join(", ")
+        : String(initial.cwe_ids)
+      : "";
+    const initialCvssVector = initial.cvss_vector ?? "";
+    const initialCvssBase =
+      initial.cvss_base !== null && initial.cvss_base !== undefined
+        ? String(initial.cvss_base)
+        : "";
+    const initialCvssTemporal =
+      initial.cvss_temporal !== null && initial.cvss_temporal !== undefined
+        ? String(initial.cvss_temporal)
+        : "";
+    const initialCvssEnv =
+      initial.cvss_environmental !== null && initial.cvss_environmental !== undefined
+        ? String(initial.cvss_environmental)
+        : "";
+    const initialEpssScore = initial.epss_score ?? "";
+    const initialEpssPercentile = initial.epss_percentile ?? "";
+
+    setName(initialName);
+    setStatus(initialStatus);
+    setSeverityOverride(initialSeverityOverride);
+    setPath(initialPath);
+    setParameter(initialParameter);
+    setDescription(initialDescription);
+    setRecommendations(initialRecommendations);
+    setReferencesText(initialReferencesText);
+    setObservations(initialObservations);
+    setCveId(initialCveId);
+    setCwes(initialCwes);
+    setCvssVector(initialCvssVector);
+    setCvssBase(initialCvssBase);
+    setCvssTemporal(initialCvssTemporal);
+    setCvssEnv(initialCvssEnv);
+    setEpssScore(initialEpssScore);
+    setEpssPercentile(initialEpssPercentile);
     setEnrichError(null);
     setEnrichWarning(null);
 
@@ -173,33 +241,33 @@ export function FindingForm({
     setShowNoEpssNotice(false);
 
     // Sync auto-fill tracking states to current initial values
-    setLastEnrichedCveId(initial.cve_id || null);
+    setLastEnrichedCveId(initialCveId || null);
     setAutoFilledValues({
-      description: initial.description,
-      cvssVector: initial.cvss_vector,
-      cvssBase: initial.cvss_base ?? "",
-      cwes: initial.cwe_ids.join(", "),
+      description: initialDescription,
+      cvssVector: initialCvssVector,
+      cvssBase: initialCvssBase,
+      cwes: initialCwes,
     });
 
     // Reset saved baseline values
     setSavedValues({
-      name: initial.name,
-      status: initial.status,
-      severityOverride: initial.severity_override,
-      path: initial.vuln_path_port_url,
-      parameter: initial.vuln_parameter,
-      description: initial.description,
-      recommendations: initial.recommendations,
-      referencesText: initial.references_text,
-      observations: initial.additional_observations,
-      cveId: initial.cve_id,
-      cwes: initial.cwe_ids.join(", "),
-      cvssVector: initial.cvss_vector,
-      cvssBase: initial.cvss_base ?? "",
-      cvssTemporal: initial.cvss_temporal ?? "",
-      cvssEnv: initial.cvss_environmental ?? "",
-      epssScore: initial.epss_score ?? "",
-      epssPercentile: initial.epss_percentile ?? "",
+      name: initialName,
+      status: initialStatus,
+      severityOverride: initialSeverityOverride,
+      path: initialPath,
+      parameter: initialParameter,
+      description: initialDescription,
+      recommendations: initialRecommendations,
+      referencesText: initialReferencesText,
+      observations: initialObservations,
+      cveId: initialCveId,
+      cwes: initialCwes,
+      cvssVector: initialCvssVector,
+      cvssBase: initialCvssBase,
+      cvssTemporal: initialCvssTemporal,
+      cvssEnv: initialCvssEnv,
+      epssScore: initialEpssScore,
+      epssPercentile: initialEpssPercentile,
     });
   }, [initial]);
 
@@ -432,7 +500,7 @@ export function FindingForm({
     };
 
     try {
-      await onSubmit(payload);
+      await onSubmit(payload, aiScreenshots);
       notify({ type: "success", message: "Changes saved successfully." });
 
       // Update baseline values on successful save to clear form dirty state
@@ -483,14 +551,45 @@ export function FindingForm({
       className={disabled ? "pointer-events-none opacity-60" : undefined}
     >
       <fieldset disabled={disabled} className="space-y-6">
+        {isAiDraft && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-purple-200 bg-purple-50 p-4 text-sm font-medium text-purple-900 shadow-2xs">
+            <Sparkles className="h-5 w-5 text-purple-600 shrink-0" />
+            <span>AI draft imported — review all fields before creating the finding.</span>
+          </div>
+        )}
+        {aiScreenshots && aiScreenshots.length > 0 && (
+          <div className="flex items-center gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm font-medium text-blue-900 shadow-2xs">
+            <Sparkles className="h-5 w-5 text-blue-600 shrink-0" />
+            <div>
+              <p className="font-semibold">
+                AI evidence attached: {aiScreenshots.length} screenshot{aiScreenshots.length === 1 ? "" : "s"}
+              </p>
+              <p className="text-xs text-blue-700 font-normal">
+                These screenshots will be attached to the finding when you click "{submitLabel}".
+              </p>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-12 gap-4">
           <Field label="Vulnerability name" className="col-span-12">
-            <input
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="flex flex-col gap-2">
+              <input
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+              <AIAssist
+                feature="suggest-title"
+                findingId={initial?.id}
+                onKeep={(suggestedTitle) => {
+                  // Clean up potential surrounding quotes or extra whitespace
+                  const cleaned = suggestedTitle.replace(/^["']|["']$/g, "").trim();
+                  setName(cleaned);
+                }}
+                disabled={disabled}
+              />
+            </div>
           </Field>
 
           <Field label="Vulnerable Location (from Report Context)" className="col-span-12">
@@ -527,22 +626,44 @@ export function FindingForm({
           </Field>
 
           <Field label="Description" className="col-span-12">
-            <textarea
-              value={description}
-              onChange={(e) => {
-                setDescription(e.target.value);
-                setDescriptionDirty(true);
-              }}
-              className="min-h-[120px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="flex flex-col gap-2">
+              <textarea
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                  setDescriptionDirty(true);
+                }}
+                className="min-h-[120px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+              <AIAssist
+                feature="polish-description"
+                findingId={initial?.id}
+                rawText={description}
+                onKeep={(polished) => {
+                  setDescription(polished);
+                  setDescriptionDirty(true);
+                }}
+                disabled={disabled}
+              />
+            </div>
           </Field>
 
           <Field label="Recommendations" className="col-span-12">
-            <textarea
-              value={recommendations}
-              onChange={(e) => setRecommendations(e.target.value)}
-              className="min-h-[120px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-            />
+            <div className="flex flex-col gap-2">
+              <textarea
+                value={recommendations}
+                onChange={(e) => setRecommendations(e.target.value)}
+                className="min-h-[120px] w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+              />
+              <AIAssist
+                feature="recommendations"
+                findingId={initial?.id}
+                onKeep={(recs) => {
+                  setRecommendations(recs);
+                }}
+                disabled={disabled}
+              />
+            </div>
           </Field>
 
           <Field label="References" className="col-span-12">
